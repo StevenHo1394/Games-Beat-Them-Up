@@ -1,7 +1,7 @@
 name NIGHT_RUN
 direction right
-settime 0
-z 160 232 160
+settime 99
+spawn1 60 202 0
 music data/music/night_drive 0
 background data/bgs/night_district.png 0.5
 panel data/bgs/street_panel.png none none

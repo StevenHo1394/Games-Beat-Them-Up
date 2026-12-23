@@ -10,23 +10,23 @@ com a2 freespecial
 
 anim spawn
 delay 8
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 frame data/chars/hero/spawn_0.png
 
 anim idle
 loop 1
 delay 9
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 frame data/chars/hero/idle_0.png
 frame data/chars/hero/idle_1.png
 
 anim walk
 loop 1
 delay 7
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 frame data/chars/hero/walk_0.png
 frame data/chars/hero/walk_1.png
 frame data/chars/hero/walk_2.png
@@ -34,11 +34,11 @@ frame data/chars/hero/walk_3.png
 
 anim attack1
 delay 6
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 attack1 0
 frame data/chars/hero/attack1_0.png
-attack1 38 27 26 14 11 0 0 0 8 18
+attack1 62 32 42 22 11 0 0 0 8 18
 sound data/sounds/punch.wav
 frame data/chars/hero/attack1_1.png
 attack1 0
@@ -46,11 +46,11 @@ frame data/chars/hero/attack1_2.png
 
 anim attack2
 delay 6
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 attack1 0
 frame data/chars/hero/attack2_0.png
-attack1 38 25 26 17 13 0 0 0 9 18
+attack1 62 30 42 24 13 0 0 0 9 18
 sound data/sounds/punch.wav
 frame data/chars/hero/attack2_1.png
 attack1 0
@@ -58,11 +58,11 @@ frame data/chars/hero/attack2_2.png
 
 anim attack3
 delay 7
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 attack1 0
 frame data/chars/hero/attack3_0.png
-attack1 38 20 26 24 16 1 0 0 12 20
+attack1 62 24 46 30 16 1 0 0 12 20
 sound data/sounds/punch.wav
 frame data/chars/hero/attack3_1.png
 attack1 0
@@ -70,11 +70,11 @@ frame data/chars/hero/attack3_2.png
 
 anim freespecial
 delay 6
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 attack1 0
 frame data/chars/hero/kick_0.png
-attack1 38 22 30 18 14 1 0 0 10 18
+attack1 62 24 46 30 14 1 0 0 10 18
 sound data/sounds/punch.wav
 frame data/chars/hero/kick_1.png
 attack1 0
@@ -82,19 +82,19 @@ frame data/chars/hero/kick_2.png
 
 anim jump
 delay 8
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 sound data/sounds/jump.wav
 frame data/chars/hero/jump_0.png
 frame data/chars/hero/jump_1.png
 
 anim freespecial
 delay 6
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 attack1 0
 frame data/chars/hero/kick_0.png
-attack1 38 22 30 18 14 1 0 0 10 18
+attack1 62 24 46 30 14 1 0 0 10 18
 sound data/sounds/punch.wav
 frame data/chars/hero/kick_1.png
 attack1 0
@@ -102,11 +102,11 @@ frame data/chars/hero/kick_2.png
 
 anim jumpattack
 delay 7
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 attack1 0
 frame data/chars/hero/jumpattack_0.png
-attack1 39 20 25 22 12 0 0 0 8 18
+attack1 62 26 44 28 12 0 0 0 8 18
 sound data/sounds/punch.wav
 frame data/chars/hero/jumpattack_1.png
 attack1 0
@@ -114,23 +114,23 @@ frame data/chars/hero/jumpattack_2.png
 
 anim pain
 delay 8
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 frame data/chars/hero/pain_0.png
 frame data/chars/hero/pain_1.png
 
 anim fall
 delay 10
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 frame data/chars/hero/fall_0.png
 sound data/sounds/fall.wav
 frame data/chars/hero/fall_1.png
 
 anim rise
 delay 9
-bbox 18 12 29 50 16
-offset 32 72
+bbox 38 14 36 88 18
+offset 56 106
 frame data/chars/hero/rise_0.png
 frame data/chars/hero/rise_1.png
 

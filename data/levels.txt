@@ -3,5 +3,6 @@ set Street
 lives 3
 credits 3
 skipselect VIC
+z 174 232 174
 file data/levels/night_run.txt
 next

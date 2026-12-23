@@ -869,6 +869,61 @@ def patch_openbor_high_score_entry(source: Path) -> None:
             output_file.write(text)
 
 
+def patch_remove_load_game_menu(source: Path) -> None:
+    engine = source / "engine" / "openbor.c"
+    with engine.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+    newline = "\r\n" if "\r\n" in text else "\n"
+
+    old_menu = """        _menutextm(2, 1, 0, Tr("Choose Mode"));
+        _menutextm((selector == 0), 3, 0, Tr("New Game"));
+        _menutextm((selector == 1), 4, 0, Tr("Load Game"));
+        _menutextm((selector == 2), 6, 0, Tr("Back"));""".replace("\n", newline)
+    new_menu = """        _menutextm(2, 1, 0, Tr("Choose Mode"));
+        _menutextm((selector == 0), 3, 0, Tr("New Game"));
+        _menutextm((selector == 1), 5, 0, Tr("Back"));""".replace("\n", newline)
+
+    if old_menu in text:
+        text = text.replace(old_menu, new_menu, 1)
+
+    old_wrap = """        if(selector < 0)
+        {
+            selector = 2;
+        }
+        if(selector > 2)
+        {
+            selector = 0;
+        }""".replace("\n", newline)
+    new_wrap = """        if(selector < 0)
+        {
+            selector = 1;
+        }
+        if(selector > 1)
+        {
+            selector = 0;
+        }""".replace("\n", newline)
+
+    if old_wrap in text:
+        text = text.replace(old_wrap, new_wrap, 1)
+
+    old_case = """            case 1:
+                status = load_saved_game();
+                if(status != -1)
+                {
+                    playgame(players, status, 1);
+                    relback = 1;
+                    quit = 1;
+                }
+                break;""".replace("\n", newline)
+    if old_case in text:
+        text = text.replace(old_case + newline, "", 1)
+
+    if text != original:
+        with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("Usage: patch_openbor_controls.py OPENBOR_SOURCE SETTINGS_FILE")
@@ -887,6 +942,7 @@ def main() -> None:
     patch_openbor_pause_menu(source)
     patch_openbor_stage_complete(source)
     patch_openbor_high_score_entry(source)
+    patch_remove_load_game_menu(source)
     patch_entity_sprite_bounds(source)
     patch_sprite_queue_lookup(source)
     patch_saved_keyboard_mapping(Path(sys.argv[2]))

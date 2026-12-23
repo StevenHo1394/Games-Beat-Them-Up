@@ -207,19 +207,61 @@ class Image:
 
 
 def make_font() -> None:
-    image = Image(128, 128)
-    glyph_color = (244, 245, 249, 255)
-    # OpenBOR reserves palette index zero for transparency.
-    image.rect(1, 1, 1, 1, glyph_color)
-    for character, glyph in FONT_GLYPHS.items():
-        for code in (ord(character), ord(character.lower())):
-            cell_x = (code % 16) * 8
-            cell_y = (code // 16) * 8
-            for row, bits in enumerate(glyph):
-                for column, bit in enumerate(bits):
-                    if bit == "1":
-                        image.rect(cell_x + 1 + column, cell_y + row, 1, 1, glyph_color)
-    image.save(DATA / "sprites" / "font.png")
+    def render_graded_font(path: Path, cell_size: int, scale: int, gradient: list[tuple[int, int, int, int]]) -> None:
+        size = cell_size * 16
+        image = Image(size, size)
+        shadow = (18, 14, 30, 255)
+        bevel_hi = (255, 252, 240, 255)
+        # OpenBOR reserves palette index zero for transparency.
+        image.set_pixel(1, 1, gradient[0])
+        for character, glyph in FONT_GLYPHS.items():
+            for code in (ord(character), ord(character.lower())):
+                cell_x = (code % 16) * cell_size
+                cell_y = (code // 16) * cell_size
+                # 1) 3D drop-shadow pass (offset +1, +1)
+                for row, bits in enumerate(glyph):
+                    for column, bit in enumerate(bits):
+                        if bit == "1":
+                            image.rect(
+                                cell_x + 1 + column * scale + 1,
+                                cell_y + row * scale + 1,
+                                scale,
+                                scale,
+                                shadow,
+                            )
+                # 2) Colour-graded foreground pass + top bevel highlight
+                for row, bits in enumerate(glyph):
+                    col_color = gradient[min(len(gradient) - 1, (row * len(gradient)) // 7)]
+                    for column, bit in enumerate(bits):
+                        if bit == "1":
+                            px = cell_x + 1 + column * scale
+                            py = cell_y + row * scale
+                            image.rect(px, py, scale, scale, col_color)
+                            if row == 0 and scale > 1:
+                                image.rect(px, py, scale, 1, bevel_hi)
+        image.save(path)
+
+    gold_grad = [
+        (255, 250, 224, 255),
+        (255, 224, 130, 255),
+        (246, 178, 72, 255),
+        (216, 114, 58, 255),
+    ]
+    cyan_grad = [
+        (240, 255, 255, 255),
+        (140, 242, 255, 255),
+        (68, 198, 238, 255),
+        (48, 132, 206, 255),
+    ]
+    chrome_grad = [
+        (255, 252, 236, 255),
+        (255, 214, 98, 255),
+        (238, 132, 68, 255),
+        (196, 62, 92, 255),
+    ]
+    render_graded_font(DATA / "sprites" / "font.png", 8, 1, gold_grad)
+    render_graded_font(DATA / "sprites" / "font2.png", 8, 1, cyan_grad)
+    render_graded_font(DATA / "sprites" / "font4.png", 16, 2, chrome_grad)
 
 
 def write_wav(path: Path, samples: list[float]) -> None:
@@ -385,7 +427,7 @@ def draw_actor(
         image.add_outline(outline)
         return image
 
-    scale_w = 1.18 if build == "wide" else 1.0
+    scale_w = 1.18 if build == "wide" else (0.86 if role == "hero" else 1.0)
     bob = [0, -1, 0, 1][frame % 4] if action in ("idle", "walk") else 0
     crouch = 4 if action == "rise" else 0
     tuck = 4 if action in ("jump", "jumpattack") else 0
@@ -400,6 +442,8 @@ def draw_actor(
         lean_x = 3
     elif role == "runner" and action == "walk":
         lean_x = 2
+    elif role == "hero" and action in ("idle", "walk"):
+        lean_x = 1
 
     hip_x = 31.0 + lean_x * 0.4
     hip_y = 45.0 + bob + crouch - tuck
@@ -443,48 +487,74 @@ def draw_actor(
         f_foot = (hip_x + 6, 69.0)
 
     # 1. Back leg & shoe
-    image.capsule(hip_x - 2, hip_y, b_knee[0], b_knee[1], 3.8 * scale_w, 3.2 * scale_w, pants_lo, pants_mid)
-    image.capsule(b_knee[0], b_knee[1], b_foot[0], b_foot[1], 3.0 * scale_w, 2.4 * scale_w, pants_lo, pants_mid)
-    image.capsule(b_foot[0] - 1, b_foot[1], b_foot[0] + 4, b_foot[1] + 1, 2.5, 2.2, shoe)
-    image.rect(int(b_foot[0] - 2), int(b_foot[1] + 2), 8, 2, shoe_sole)
+    if role == "hero":
+        silver = (212, 222, 236, 255)
+        silver_hi = (244, 248, 255, 255)
+        image.capsule(hip_x - 2, hip_y, b_knee[0], b_knee[1], 3.3, 2.7, skin_lo, skin)
+        image.capsule(b_knee[0], b_knee[1], b_foot[0], b_foot[1], 2.5, 2.0, silver, silver_hi)
+        image.capsule(b_foot[0] - 1, b_foot[1], b_foot[0] + 3, b_foot[1] + 1, 2.1, 1.9, jacket_lo)
+    else:
+        image.capsule(hip_x - 2, hip_y, b_knee[0], b_knee[1], 3.8 * scale_w, 3.2 * scale_w, pants_lo, pants_mid)
+        image.capsule(b_knee[0], b_knee[1], b_foot[0], b_foot[1], 3.0 * scale_w, 2.4 * scale_w, pants_lo, pants_mid)
+        image.capsule(b_foot[0] - 1, b_foot[1], b_foot[0] + 4, b_foot[1] + 1, 2.5, 2.2, shoe)
+        image.rect(int(b_foot[0] - 2), int(b_foot[1] + 2), 8, 2, shoe_sole)
 
     # 2. Back arm (behind torso)
     b_sh = (sh_x - 5 * scale_w, sh_y + 2)
     b_elb = (b_sh[0] - 3, b_sh[1] + 7)
     b_hand = (b_elb[0] + 5, b_elb[1] - 2)
-    arm_col = skin if role == "bruiser" else jacket_lo
-    image.capsule(b_sh[0], b_sh[1], b_elb[0], b_elb[1], 2.8 * scale_w, 2.4 * scale_w, arm_col)
-    image.capsule(b_elb[0], b_elb[1], b_hand[0], b_hand[1], 2.3 * scale_w, 2.2, skin_lo)
-
-    # 3. Torso (tapered V-shape from shoulders to waist)
-    image.capsule(sh_x, sh_y + 2, hip_x, hip_y - 1, 7.2 * scale_w, 5.2 * scale_w, jacket_mid, jacket_hi)
-    # Shirt / chest opening
-    image.capsule(sh_x + 1, sh_y + 2, hip_x + 1, hip_y - 2, 2.6, 2.0, shirt_dark)
-    if role == "bruiser":
-        image.capsule(sh_x + 1, sh_y + 2, sh_x + 1, sh_y + 7, 2.6, 2.2, skin, skin_hi)
-        image.rect(int(sh_x - 4), int(sh_y + 1), 2, 13, trim_mid)
-        image.rect(int(sh_x + 4), int(sh_y + 1), 2, 13, trim_mid)
-    elif role == "enforcer":
-        image.capsule(sh_x - 6, sh_y + 1, sh_x - 3, sh_y + 3, 3.2, 2.6, trim_mid, trim_hi)
-        image.capsule(sh_x + 4, sh_y + 1, sh_x + 7, sh_y + 3, 3.2, 2.6, trim_mid, trim_hi)
-        image.rect(int(sh_x - 1), int(sh_y + 4), 4, 5, trim_hi)
-    else:
-        image.rect(int(sh_x - 2), int(sh_y + 2), 2, 10, trim_mid)
-        image.rect(int(sh_x + 3), int(sh_y + 2), 2, 10, trim_mid)
-    # 4. Front leg & shoe (then belt over waist)
-    image.capsule(hip_x + 2, hip_y + 1, f_knee[0], f_knee[1], 3.8 * scale_w, 3.2 * scale_w, pants_mid, pants_hi)
-    image.capsule(f_knee[0], f_knee[1], f_foot[0], f_foot[1], 3.1 * scale_w, 2.5 * scale_w, pants_mid, pants_hi)
     if role == "hero":
-        image.capsule(hip_x + 3, hip_y + 3, f_knee[0] + 1, f_knee[1], 1.1, 1.0, trim_mid)
-    image.capsule(f_foot[0] - 1, f_foot[1], f_foot[0] + 4, f_foot[1] + 1, 2.6, 2.3, shoe)
-    image.rect(int(f_foot[0] - 2), int(f_foot[1] + 2), 8, 2, shoe_sole)
-    image.capsule(hip_x - 4 * scale_w, hip_y - 1, hip_x + 4 * scale_w, hip_y - 1, 1.6, 1.6, trim_mid, trim_hi)
+        silver = (212, 222, 236, 255)
+        image.capsule(b_sh[0], b_sh[1], b_elb[0], b_elb[1], 2.1, 1.8, skin_lo)
+        image.capsule(b_elb[0], b_elb[1], b_hand[0], b_hand[1], 2.0, 1.9, silver)
+    else:
+        arm_col = skin if role == "bruiser" else jacket_lo
+        image.capsule(b_sh[0], b_sh[1], b_elb[0], b_elb[1], 2.8 * scale_w, 2.4 * scale_w, arm_col)
+        image.capsule(b_elb[0], b_elb[1], b_hand[0], b_hand[1], 2.3 * scale_w, 2.2, skin_lo)
+
+    # 3. Torso (tapered V-shape from shoulders to waist; kunoichi tunic for hero)
+    if role == "hero":
+        image.capsule(sh_x, sh_y + 2, hip_x, hip_y - 2, 5.4, 4.0, jacket_mid, jacket_hi)
+        # Tunic skirt panels with side slit
+        image.capsule(hip_x - 2, hip_y - 1, hip_x - 4, hip_y + 9, 3.2, 2.6, jacket_lo)
+        image.capsule(hip_x + 1, hip_y - 1, hip_x + 2, hip_y + 8, 2.8, 2.2, jacket_mid, jacket_hi)
+        # Gold/crimson sash
+        image.capsule(hip_x - 4, hip_y - 2, hip_x + 4, hip_y - 2, 1.5, 1.5, trim_mid, trim_hi)
+    else:
+        image.capsule(sh_x, sh_y + 2, hip_x, hip_y - 1, 7.2 * scale_w, 5.2 * scale_w, jacket_mid, jacket_hi)
+        # Shirt / chest opening
+        image.capsule(sh_x + 1, sh_y + 2, hip_x + 1, hip_y - 2, 2.6, 2.0, shirt_dark)
+        if role == "bruiser":
+            image.capsule(sh_x + 1, sh_y + 2, sh_x + 1, sh_y + 7, 2.6, 2.2, skin, skin_hi)
+            image.rect(int(sh_x - 4), int(sh_y + 1), 2, 13, trim_mid)
+            image.rect(int(sh_x + 4), int(sh_y + 1), 2, 13, trim_mid)
+        elif role == "enforcer":
+            image.capsule(sh_x - 6, sh_y + 1, sh_x - 3, sh_y + 3, 3.2, 2.6, trim_mid, trim_hi)
+            image.capsule(sh_x + 4, sh_y + 1, sh_x + 7, sh_y + 3, 3.2, 2.6, trim_mid, trim_hi)
+            image.rect(int(sh_x - 1), int(sh_y + 4), 4, 5, trim_hi)
+        else:
+            image.rect(int(sh_x - 2), int(sh_y + 2), 2, 10, trim_mid)
+            image.rect(int(sh_x + 3), int(sh_y + 2), 2, 10, trim_mid)
+
+    # 4. Front leg & shoe (then belt over waist)
+    if role == "hero":
+        silver = (212, 222, 236, 255)
+        silver_hi = (244, 248, 255, 255)
+        image.capsule(hip_x + 2, hip_y + 1, f_knee[0], f_knee[1], 3.4, 2.8, skin, skin_hi)
+        image.capsule(f_knee[0], f_knee[1], f_foot[0], f_foot[1], 2.6, 2.1, silver, silver_hi)
+        image.capsule(f_foot[0] - 1, f_foot[1], f_foot[0] + 4, f_foot[1] + 1, 2.2, 2.0, jacket_mid, jacket_hi)
+    else:
+        image.capsule(hip_x + 2, hip_y + 1, f_knee[0], f_knee[1], 3.8 * scale_w, 3.2 * scale_w, pants_mid, pants_hi)
+        image.capsule(f_knee[0], f_knee[1], f_foot[0], f_foot[1], 3.1 * scale_w, 2.5 * scale_w, pants_mid, pants_hi)
+        image.capsule(f_foot[0] - 1, f_foot[1], f_foot[0] + 4, f_foot[1] + 1, 2.6, 2.3, shoe)
+        image.rect(int(f_foot[0] - 2), int(f_foot[1] + 2), 8, 2, shoe_sole)
+        image.capsule(hip_x - 4 * scale_w, hip_y - 1, hip_x + 4 * scale_w, hip_y - 1, 1.6, 1.6, trim_mid, trim_hi)
 
     # 5. Neck & Head
     head_x = sh_x + 1
     head_y = sh_y - 9.0
-    image.capsule(sh_x, sh_y, head_x, head_y + 4, 2.6, 2.4, skin_lo)
-    image.capsule(head_x, head_y - 2, head_x, head_y + 3, 5.2, 4.4, skin, skin_hi)
+    image.capsule(sh_x, sh_y, head_x, head_y + 4, 2.2 if role == "hero" else 2.6, 2.0 if role == "hero" else 2.4, skin_lo)
+    image.capsule(head_x, head_y - 2, head_x, head_y + 3, 4.8 if role == "hero" else 5.2, 4.0 if role == "hero" else 4.4, skin, skin_hi)
     # Jaw shadow & expressive eye
     image.rect(int(head_x - 3), int(head_y + 4), 7, 2, skin_lo)
     image.rect(int(head_x + 2), int(head_y), 3, 2, (252, 248, 234, 255))
@@ -493,13 +563,20 @@ def draw_actor(
     image.rect(int(head_x + 1), int(head_y - 2), 4, 1, hair_dark)
 
     if role == "hero":
-        # Spiky 90s hair + headband with fluttering tails
-        image.capsule(head_x - 2, head_y - 4, head_x + 3, head_y - 5, 3.6, 3.2, hair_dark, hair_hi)
-        image.capsule(head_x - 1, head_y - 7, head_x + 1, head_y - 5, 2.2, 2.4, hair_dark, hair_hi)
-        image.capsule(head_x + 3, head_y - 6, head_x + 4, head_y - 4, 1.8, 2.0, hair_hi)
-        image.rect(int(head_x - 5), int(head_y - 3), 10, 2, trim_mid)
-        tail_y = int(head_y - 2 + (frame % 2))
-        image.capsule(head_x - 5, tail_y, head_x - 10, tail_y + 2, 1.2, 0.9, trim_hi)
+        # Golden-orange high ponytail + silver/white hairband + framing bangs
+        pony_mid = (232, 146, 52, 255)
+        pony_hi = (255, 198, 96, 255)
+        pony_lo = (182, 92, 34, 255)
+        silver = (224, 232, 244, 255)
+        sway = (frame % 2) * 1.5
+        # Flowing high ponytail behind head
+        image.capsule(head_x - 4, head_y - 5, head_x - 10, head_y - 1 + sway, 3.2, 2.6, pony_mid, pony_hi)
+        image.capsule(head_x - 10, head_y - 1 + sway, head_x - 12, head_y + 6 + sway, 2.4, 1.4, pony_lo, pony_mid)
+        # Crown & bangs
+        image.capsule(head_x - 2, head_y - 4, head_x + 3, head_y - 4, 3.4, 3.0, pony_mid, pony_hi)
+        image.capsule(head_x + 3, head_y - 3, head_x + 4, head_y, 1.4, 1.1, pony_hi)
+        # Silver hairband tie
+        image.rect(int(head_x - 5), int(head_y - 5), 4, 2, silver)
     elif role == "runner":
         # Tall punk mohawk
         image.capsule(head_x - 1, head_y - 4, head_x + 2, head_y - 10, 2.6, 1.6, trim_mid, trim_hi)
@@ -514,25 +591,39 @@ def draw_actor(
         image.rect(int(head_x), int(head_y - 2), 6, 3, (48, 214, 236, 255))
         image.rect(int(head_x + 1), int(head_y - 2), 2, 1, (206, 252, 255, 255))
 
-    # 6. Front arm (punching / guarding)
+    # 6. Front arm (punching / guarding; bare upper arm + silver bracer for hero)
     f_sh = (sh_x + 4 * scale_w, sh_y + 2)
-    sleeve_col = skin if role == "bruiser" else jacket_mid
-    sleeve_hi = skin_hi if role == "bruiser" else jacket_hi
-    if action in ("attack1", "attack2", "attack3", "jumpattack") and frame == 1:
-        reach = 19 if action == "attack3" else 15
-        punch_y = f_sh[1] + (2 if action == "jumpattack" else -1)
-        f_hand = (f_sh[0] + reach, punch_y)
-        image.capsule(f_sh[0], f_sh[1], f_sh[0] + 6, punch_y, 3.0 * scale_w, 2.6, sleeve_col, sleeve_hi)
-        image.capsule(f_sh[0] + 6, punch_y, f_hand[0], f_hand[1], 2.5, 2.3, skin, skin_hi)
-        glove = trim_hi if role == "hero" else skin_lo
-        image.capsule(f_hand[0] - 1, f_hand[1], f_hand[0] + 2, f_hand[1], 3.0, 2.8, glove)
+    if role == "hero":
+        silver = (212, 222, 236, 255)
+        silver_hi = (244, 248, 255, 255)
+        if action in ("attack1", "attack2", "attack3", "jumpattack") and frame == 1:
+            reach = 19 if action == "attack3" else 15
+            punch_y = f_sh[1] + (2 if action == "jumpattack" else -1)
+            f_hand = (f_sh[0] + reach, punch_y)
+            image.capsule(f_sh[0], f_sh[1], f_sh[0] + 6, punch_y, 2.3, 2.0, skin, skin_hi)
+            image.capsule(f_sh[0] + 6, punch_y, f_hand[0] - 2, f_hand[1], 2.2, 2.0, silver, silver_hi)
+            image.capsule(f_hand[0] - 1, f_hand[1], f_hand[0] + 2, f_hand[1], 2.6, 2.4, skin, skin_hi)
+        else:
+            f_elb = (f_sh[0] + 1, f_sh[1] + 6)
+            f_hand = (f_elb[0] + 5, f_elb[1] - 3)
+            image.capsule(f_sh[0], f_sh[1], f_elb[0], f_elb[1], 2.2, 1.9, skin, skin_hi)
+            image.capsule(f_elb[0], f_elb[1], f_hand[0] - 1, f_hand[1], 2.1, 2.0, silver, silver_hi)
+            image.capsule(f_hand[0], f_hand[1], f_hand[0] + 1, f_hand[1], 2.1, 2.0, skin, skin_hi)
     else:
-        f_elb = (f_sh[0] + 1, f_sh[1] + 6)
-        f_hand = (f_elb[0] + 5, f_elb[1] - 3)
-        image.capsule(f_sh[0], f_sh[1], f_elb[0], f_elb[1], 2.9 * scale_w, 2.5 * scale_w, sleeve_col, sleeve_hi)
-        image.capsule(f_elb[0], f_elb[1], f_hand[0], f_hand[1], 2.4, 2.3, skin, skin_hi)
-        if role == "hero":
-            image.capsule(f_hand[0], f_hand[1], f_hand[0] + 1, f_hand[1], 2.4, 2.2, trim_mid)
+        sleeve_col = skin if role == "bruiser" else jacket_mid
+        sleeve_hi = skin_hi if role == "bruiser" else jacket_hi
+        if action in ("attack1", "attack2", "attack3", "jumpattack") and frame == 1:
+            reach = 19 if action == "attack3" else 15
+            punch_y = f_sh[1] + (2 if action == "jumpattack" else -1)
+            f_hand = (f_sh[0] + reach, punch_y)
+            image.capsule(f_sh[0], f_sh[1], f_sh[0] + 6, punch_y, 3.0 * scale_w, 2.6, sleeve_col, sleeve_hi)
+            image.capsule(f_sh[0] + 6, punch_y, f_hand[0], f_hand[1], 2.5, 2.3, skin, skin_hi)
+            image.capsule(f_hand[0] - 1, f_hand[1], f_hand[0] + 2, f_hand[1], 3.0, 2.8, skin_lo)
+        else:
+            f_elb = (f_sh[0] + 1, f_sh[1] + 6)
+            f_hand = (f_elb[0] + 5, f_elb[1] - 3)
+            image.capsule(f_sh[0], f_sh[1], f_elb[0], f_elb[1], 2.9 * scale_w, 2.5 * scale_w, sleeve_col, sleeve_hi)
+            image.capsule(f_elb[0], f_elb[1], f_hand[0], f_hand[1], 2.4, 2.3, skin, skin_hi)
 
     if action == "pain":
         image.capsule(head_x - 7, head_y, head_x - 5, head_y + 4, 1.4, 1.0, trim_hi)
@@ -542,6 +633,8 @@ def draw_actor(
 
 
 def write_actor_set(name: str, palette: dict[str, object]) -> None:
+    if name == "hero" and (DATA / "chars" / "hero" / "idle_0.png").exists():
+        return
     actions = {
         "idle": 2,
         "walk": 4,
