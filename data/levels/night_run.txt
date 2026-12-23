@@ -1,0 +1,54 @@
+name NIGHT_RUN
+direction right
+settime 0
+z 160 232 160
+music data/music/night_drive 0
+background data/bgs/night_district.png 0.5
+panel data/bgs/street_panel.png none none
+order aaaaaaaaaaaa
+
+spawn RUNNER 0
+coords 270 205 0
+at 0
+spawn RUNNER 0
+coords 308 218 0
+at 0
+wait
+at 0
+
+spawn BRUISER 0
+coords 285 215 0
+at 420
+spawn RUNNER 0
+coords 315 198 0
+at 420
+wait
+at 420
+
+spawn ENFORCER 0
+coords 280 202 0
+at 850
+spawn BRUISER 0
+coords 310 220 0
+at 850
+spawn RUNNER 0
+coords 300 211 0
+at 850
+wait
+at 850
+
+spawn ENFORCER 0
+coords 286 214 0
+at 1320
+spawn RUNNER 0
+coords 313 200 0
+at 1320
+spawn BRUISER 0
+coords 305 221 0
+at 1320
+wait
+at 1320
+
+spawn EXIT 0
+coords 270 210 0
+at 1800

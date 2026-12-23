@@ -1,0 +1,72 @@
+name ENFORCER
+type enemy
+health 40
+speed 6
+aggression 1
+aimove chase
+shadow 0
+
+anim spawn
+delay 8
+bbox 16 10 33 54 18
+offset 32 72
+frame data/chars/enforcer/spawn_0.png
+
+anim idle
+loop 1
+delay 9
+bbox 16 10 33 54 18
+offset 32 72
+frame data/chars/enforcer/idle_0.png
+frame data/chars/enforcer/idle_1.png
+
+anim walk
+loop 1
+delay 8
+bbox 16 10 33 54 18
+offset 32 72
+frame data/chars/enforcer/walk_0.png
+frame data/chars/enforcer/walk_1.png
+frame data/chars/enforcer/walk_2.png
+frame data/chars/enforcer/walk_3.png
+
+anim attack1
+range 0 70
+delay 8
+bbox 16 10 33 54 18
+offset 32 72
+attack1 0
+frame data/chars/enforcer/attack1_0.png
+attack1 39 25 25 19 8 0 0 0 8 18
+sound data/sounds/punch.wav
+frame data/chars/enforcer/attack1_1.png
+attack1 0
+frame data/chars/enforcer/attack1_2.png
+
+anim pain
+delay 8
+bbox 16 10 33 54 18
+offset 32 72
+frame data/chars/enforcer/pain_0.png
+frame data/chars/enforcer/pain_1.png
+
+anim fall
+delay 10
+bbox 16 10 33 54 18
+offset 32 72
+frame data/chars/enforcer/fall_0.png
+frame data/chars/enforcer/fall_1.png
+
+anim rise
+delay 9
+bbox 16 10 33 54 18
+offset 32 72
+frame data/chars/enforcer/rise_0.png
+frame data/chars/enforcer/rise_1.png
+
+anim death
+delay 10
+bbox 0 0 0 0 0
+offset 32 72
+frame data/chars/enforcer/death_0.png
+frame data/chars/enforcer/death_1.png

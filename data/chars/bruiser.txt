@@ -1,0 +1,72 @@
+name BRUISER
+type enemy
+health 52
+speed 5
+aggression -3
+aimove chase
+shadow 0
+
+anim spawn
+delay 8
+bbox 14 10 36 54 18
+offset 32 72
+frame data/chars/bruiser/spawn_0.png
+
+anim idle
+loop 1
+delay 10
+bbox 14 10 36 54 18
+offset 32 72
+frame data/chars/bruiser/idle_0.png
+frame data/chars/bruiser/idle_1.png
+
+anim walk
+loop 1
+delay 10
+bbox 14 10 36 54 18
+offset 32 72
+frame data/chars/bruiser/walk_0.png
+frame data/chars/bruiser/walk_1.png
+frame data/chars/bruiser/walk_2.png
+frame data/chars/bruiser/walk_3.png
+
+anim attack1
+range 0 75
+delay 9
+bbox 14 10 36 54 18
+offset 32 72
+attack1 0
+frame data/chars/bruiser/attack1_0.png
+attack1 38 27 26 18 12 0 0 0 12 20
+sound data/sounds/punch.wav
+frame data/chars/bruiser/attack1_1.png
+attack1 0
+frame data/chars/bruiser/attack1_2.png
+
+anim pain
+delay 8
+bbox 14 10 36 54 18
+offset 32 72
+frame data/chars/bruiser/pain_0.png
+frame data/chars/bruiser/pain_1.png
+
+anim fall
+delay 11
+bbox 14 10 36 54 18
+offset 32 72
+frame data/chars/bruiser/fall_0.png
+frame data/chars/bruiser/fall_1.png
+
+anim rise
+delay 10
+bbox 14 10 36 54 18
+offset 32 72
+frame data/chars/bruiser/rise_0.png
+frame data/chars/bruiser/rise_1.png
+
+anim death
+delay 10
+bbox 0 0 0 0 0
+offset 32 72
+frame data/chars/bruiser/death_0.png
+frame data/chars/bruiser/death_1.png

@@ -1,0 +1,72 @@
+name RUNNER
+type enemy
+health 28
+speed 8
+aggression 3
+aimove chase
+shadow 0
+
+anim spawn
+delay 8
+bbox 18 12 29 50 16
+offset 32 72
+frame data/chars/runner/spawn_0.png
+
+anim idle
+loop 1
+delay 9
+bbox 18 12 29 50 16
+offset 32 72
+frame data/chars/runner/idle_0.png
+frame data/chars/runner/idle_1.png
+
+anim walk
+loop 1
+delay 6
+bbox 18 12 29 50 16
+offset 32 72
+frame data/chars/runner/walk_0.png
+frame data/chars/runner/walk_1.png
+frame data/chars/runner/walk_2.png
+frame data/chars/runner/walk_3.png
+
+anim attack1
+range 0 65
+delay 7
+bbox 18 12 29 50 16
+offset 32 72
+attack1 0
+frame data/chars/runner/attack1_0.png
+attack1 40 27 24 14 5 0 0 0 5 18
+sound data/sounds/punch.wav
+frame data/chars/runner/attack1_1.png
+attack1 0
+frame data/chars/runner/attack1_2.png
+
+anim pain
+delay 8
+bbox 18 12 29 50 16
+offset 32 72
+frame data/chars/runner/pain_0.png
+frame data/chars/runner/pain_1.png
+
+anim fall
+delay 10
+bbox 18 12 29 50 16
+offset 32 72
+frame data/chars/runner/fall_0.png
+frame data/chars/runner/fall_1.png
+
+anim rise
+delay 9
+bbox 18 12 29 50 16
+offset 32 72
+frame data/chars/runner/rise_0.png
+frame data/chars/runner/rise_1.png
+
+anim death
+delay 10
+bbox 0 0 0 0 0
+offset 32 72
+frame data/chars/runner/death_0.png
+frame data/chars/runner/death_1.png
