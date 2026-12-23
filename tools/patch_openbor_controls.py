@@ -12,15 +12,15 @@ KEYBOARD_DEFAULTS = {
     "CONTROL_DEFAULT1_LEFT": "SDL_SCANCODE_A",
     "CONTROL_DEFAULT1_RIGHT": "SDL_SCANCODE_D",
     "CONTROL_DEFAULT1_FIRE1": "SDL_SCANCODE_P",
-    "CONTROL_DEFAULT1_FIRE2": "SDL_SCANCODE_UNKNOWN",
+    "CONTROL_DEFAULT1_FIRE2": "SDL_SCANCODE_K",
     "CONTROL_DEFAULT1_FIRE5": "SDL_SCANCODE_J",
 }
 
-SAVED_DEFAULT_KEYS = (26, 22, 4, 7, 19, 0, 29, 27, 13)
+SAVED_DEFAULT_KEYS = (26, 22, 4, 7, 19, 14, 29, 27, 13)
 SAVED_LEGACY_DEFAULT_KEYS = (
     (82, 81, 80, 79, 4, 22, 29, 27, 7),
     (81, 82, 80, 79, 4, 22, 29, 27, 7),
-    (26, 22, 4, 7, 19, 14, 29, 27, 13),
+    (26, 22, 4, 7, 19, 0, 29, 27, 13),
 )
 
 
@@ -424,6 +424,451 @@ def patch_sprite_queue_lookup(source: Path) -> None:
             output_file.write(text)
 
 
+def patch_openbor_stage_complete(source: Path) -> None:
+    engine = source / "engine" / "openbor.c"
+    with engine.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+    newline = "\r\n" if "\r\n" in text else "\n"
+
+    blur_anchor = "int                 restart_current_level = 0;"
+    blur_helper = """int                 restart_current_level = 0;
+static s_screen    *complete_blur_bg = NULL;
+
+static void blur_dim_screen(s_screen *scr)
+{
+    int w = scr->width;
+    int h = scr->height;
+    u32 *dst = (u32 *)scr->data;
+    u32 *src = (u32 *)malloc((size_t)w * (size_t)h * sizeof(u32));
+    int x, y, dx, dy;
+    if(!src)
+    {
+        return;
+    }
+    memcpy(src, dst, (size_t)w * (size_t)h * sizeof(u32));
+    for(y = 0; y < h; y++)
+    {
+        for(x = 0; x < w; x++)
+        {
+            u32 sr = 0, sg = 0, sb = 0, count = 0;
+            for(dy = -2; dy <= 2; dy++)
+            {
+                int sy = y + dy;
+                if(sy < 0) sy = 0;
+                if(sy >= h) sy = h - 1;
+                for(dx = -2; dx <= 2; dx++)
+                {
+                    int sx = x + dx;
+                    u32 px;
+                    if(sx < 0) sx = 0;
+                    if(sx >= w) sx = w - 1;
+                    px = src[sy * w + sx];
+                    sr += (px >> 16) & 0xFF;
+                    sg += (px >> 8) & 0xFF;
+                    sb += px & 0xFF;
+                    count++;
+                }
+            }
+            sr = (sr / count) * 55 / 100;
+            sg = (sg / count) * 55 / 100;
+            sb = (sb / count) * 55 / 100;
+            dst[y * w + x] = 0xFF000000u | (sr << 16) | (sg << 8) | sb;
+        }
+    }
+    free(src);
+}""".replace("\n", newline)
+
+    if "static void blur_dim_screen(" not in text:
+        if text.count(blur_anchor) != 1:
+            raise RuntimeError(f"Expected one restart_current_level declaration in {engine}")
+        text = text.replace(blur_anchor, blur_helper)
+
+    old_fade = """    if(!nofadeout)
+    {
+        fade_out(0, 0);
+    }""".replace("\n", newline)
+    new_fade = """    if(level_completed)
+    {
+        if(complete_blur_bg != NULL)
+        {
+            freescreen(&complete_blur_bg);
+            complete_blur_bg = NULL;
+        }
+        complete_blur_bg = allocscreen(videomodes.hRes, videomodes.vRes, PIXEL_32);
+        if(complete_blur_bg != NULL)
+        {
+            copyscreen(complete_blur_bg, vscreen);
+            spriteq_draw(complete_blur_bg, 0, MIN_INT, MAX_INT, 0, 0);
+            blur_dim_screen(complete_blur_bg);
+        }
+    }
+    else if(!nofadeout)
+    {
+        fade_out(0, 0);
+    }""".replace("\n", newline)
+
+    if "blur_dim_screen(complete_blur_bg);" not in text:
+        if text.count(old_fade) != 1:
+            raise RuntimeError(f"Expected one level-end fade_out block in {engine}")
+        text = text.replace(old_fade, new_fade)
+
+    old_complete_bg = """    if(completebg)
+    {
+        // New alternative background path.""".replace("\n", newline)
+    new_complete_bg = """    if(complete_blur_bg != NULL)
+    {
+        spriteq_clear();
+        spriteq_add_screen(0, 0, MIN_INT, complete_blur_bg, NULL, 0);
+        spriteq_lock();
+    }
+    else if(completebg)
+    {
+        // New alternative background path.""".replace("\n", newline)
+
+    if "spriteq_add_screen(0, 0, MIN_INT, complete_blur_bg, NULL, 0);" not in text:
+        if text.count(old_complete_bg) != 1:
+            raise RuntimeError(f"Expected one completebg block in {engine}")
+        text = text.replace(old_complete_bg, new_complete_bg)
+
+    old_complete_draw = """        if(!scomplete[5])
+        {
+            font_printf(videomodes.hShift + scomplete[0], videomodes.vShift + scomplete[1], 3, 0, Tr("Stage %i Complete!"), num);
+        }
+        else
+        {
+            font_printf(videomodes.hShift + scomplete[0], videomodes.vShift + scomplete[1], 3, 0, Tr("Stage"));
+            font_printf(videomodes.hShift + scomplete[2], videomodes.vShift + scomplete[3], 3, 0, "%i", num);
+            font_printf(videomodes.hShift + scomplete[4], videomodes.vShift + scomplete[5], 3, 0, Tr("Complete"));
+        }
+
+        font_printf(videomodes.hShift + cbonus[0], videomodes.vShift + cbonus[1], 0, 0, Tr("Clear Bonus"));
+        for(i = 0, j = 2, k = 3; i < levelsets[current_set].maxplayers; i++, j = j + 2, k = k + 2) if(player[i].lives > 0)
+            {
+                font_printf(videomodes.hShift + cbonus[j], videomodes.vShift + cbonus[k], 0, 0, (scoreformat ? "%09lu" : "%lu"), clearbonus[i]);
+            }
+        font_printf(videomodes.hShift + lbonus[0], videomodes.vShift + lbonus[1], 0, 0, Tr("Life bonus"));
+        for(i = 0, j = 2, k = 3; i < levelsets[current_set].maxplayers; i++, j = j + 2, k = k + 2) if(player[i].lives > 0)
+            {
+                font_printf(videomodes.hShift + lbonus[j], videomodes.vShift + lbonus[k], 0, 0, (scoreformat ? "%09lu" : "%lu"), lifebonus[i]);
+            }
+        if(rush[0] >= 1 && showrushbonus == 1)
+        {
+            font_printf(videomodes.hShift + rbonus[0], videomodes.vShift + rbonus[1], 0, 0, Tr("Rush Bonus"));
+            for(i = 0, j = 2, k = 3; i < levelsets[current_set].maxplayers; i++, j = j + 2, k = k + 2) if(player[i].lives > 0)
+                {
+                    font_printf(videomodes.hShift + rbonus[j], videomodes.vShift + rbonus[k], 0, 0, (scoreformat ? "%09lu" : "%lu"), rushbonus[i]);
+                }
+        }
+        font_printf(videomodes.hShift + tscore[0], videomodes.vShift + tscore[1], 0, 0, Tr("Total Score"));
+        for(i = 0, j = 2, k = 3; i < levelsets[current_set].maxplayers; i++, j = j + 2, k = k + 2) if(player[i].lives > 0)
+            {
+                font_printf(videomodes.hShift + tscore[j], videomodes.vShift + tscore[k], 0, 0, (scoreformat ? "%09" PRIu64 : "%" PRIu64), player[i].score);
+            }""".replace("\n", newline)
+
+    new_complete_draw = """        {
+            char lines[5][128];
+            int line_fonts[5];
+            int line_count = 0;
+            int row_h = fontheight(0) + 6;
+            int title_h = fontheight(3) + 10;
+            int total_h;
+            int y;
+            int active_p = 0;
+
+            for(i = 0; i < levelsets[current_set].maxplayers; i++)
+            {
+                if(player[i].lives > 0)
+                {
+                    active_p = i;
+                    break;
+                }
+            }
+
+            (void)j;
+            (void)k;
+            snprintf(lines[line_count], sizeof(lines[line_count]), Tr("Stage %i Complete!"), num);
+            line_fonts[line_count++] = 3;
+
+            snprintf(lines[line_count], sizeof(lines[line_count]), scoreformat ? "%s: %09u" : "%s: %u", Tr("Clear Bonus"), (unsigned int)clearbonus[active_p]);
+            line_fonts[line_count++] = 0;
+
+            snprintf(lines[line_count], sizeof(lines[line_count]), scoreformat ? "%s: %09u" : "%s: %u", Tr("Life Bonus"), (unsigned int)lifebonus[active_p]);
+            line_fonts[line_count++] = 0;
+
+            if(rush[0] >= 1 && showrushbonus == 1)
+            {
+                snprintf(lines[line_count], sizeof(lines[line_count]), scoreformat ? "%s: %09u" : "%s: %u", Tr("Rush Bonus"), (unsigned int)rushbonus[active_p]);
+                line_fonts[line_count++] = 0;
+            }
+
+            snprintf(lines[line_count], sizeof(lines[line_count]), scoreformat ? "%s: %09" PRIu64 : "%s: %" PRIu64, Tr("Total Score"), player[active_p].score);
+            line_fonts[line_count++] = 0;
+
+            total_h = title_h + (line_count - 1) * row_h;
+            y = (videomodes.vRes - total_h) / 2;
+
+            for(i = 0; i < line_count; i++)
+            {
+                int w = font_string_width(line_fonts[i], "%s", lines[i]);
+                int x = (videomodes.hRes - w) / 2;
+                font_printf(x, y, line_fonts[i], 0, "%s", lines[i]);
+                y += (i == 0) ? title_h : row_h;
+            }
+        }""".replace("\n", newline)
+
+    if "int total_h;" not in text:
+        if text.count(old_complete_draw) != 1:
+            raise RuntimeError(f"Expected one showcomplete draw block in {engine}")
+        text = text.replace(old_complete_draw, new_complete_draw)
+
+    old_complete_end = """    unload_background();
+
+    screen_status &= ~IN_SCREEN_SHOW_COMPLETE;""".replace("\n", newline)
+    new_complete_end = """    if(complete_blur_bg != NULL)
+    {
+        spriteq_unlock();
+        spriteq_clear();
+        freescreen(&complete_blur_bg);
+        complete_blur_bg = NULL;
+    }
+    unload_background();
+
+    screen_status &= ~IN_SCREEN_SHOW_COMPLETE;""".replace("\n", newline)
+
+    if "freescreen(complete_blur_bg);" not in text.split("void showcomplete(int num)")[1].split("void savelevelinfo()")[0]:
+        if text.count(old_complete_end) != 1:
+            raise RuntimeError(f"Expected one showcomplete end block in {engine}")
+        text = text.replace(old_complete_end, new_complete_end)
+
+    if text != original:
+        with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
+def patch_openbor_high_score_entry(source: Path) -> None:
+    engine = source / "engine" / "openbor.c"
+    with engine.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+    newline = "\r\n" if "\r\n" in text else "\n"
+
+    # 1. Smooth visible score counting in showcomplete() with 0.5s input grace period.
+    old_count_init = """    _time = 0;
+    while(!done)""".replace("\n", newline)
+    new_count_init = """    _time = 0;
+    bothnewkeys = 0;
+    while(!done)""".replace("\n", newline)
+
+    if "bothnewkeys = 0;" not in text.split("void showcomplete(int num)")[1].split("void savelevelinfo()")[0]:
+        sc_start = text.index("void showcomplete(int num)")
+        sc_end = text.index("void savelevelinfo()", sc_start)
+        sc_body = text[sc_start:sc_end]
+        if sc_body.count(old_count_init) != 1:
+            raise RuntimeError(f"Expected _time = 0 in showcomplete in {engine}")
+        sc_body = sc_body.replace(old_count_init, new_count_init, 1)
+
+        old_step = """                    if(clearbonus[i] > 0)
+                    {
+                        addscore(i, 10);
+                        clearbonus[i] -= 10;
+                        finishtime = 0;
+                    }
+                    else if(lifebonus[i] > 0)
+                    {
+                        addscore(i, 10);
+                        lifebonus[i] -= 10;
+                        finishtime = 0;
+                    }
+                    else if(rush[0] >= 1 && showrushbonus == 1 && (rushbonus[i] > 0))
+                    {
+                        addscore(i, 10);
+                        rushbonus[i] -= 10;
+                        finishtime = 0;
+                    }""".replace("\n", newline)
+        new_step = """                    u32 step;
+                    if(clearbonus[i] > 0)
+                    {
+                        step = (clearbonus[i] >= 50) ? 50 : clearbonus[i];
+                        addscore(i, step);
+                        clearbonus[i] -= step;
+                        finishtime = 0;
+                    }
+                    else if(lifebonus[i] > 0)
+                    {
+                        step = (lifebonus[i] >= 50) ? 50 : lifebonus[i];
+                        addscore(i, step);
+                        lifebonus[i] -= step;
+                        finishtime = 0;
+                    }
+                    else if(rush[0] >= 1 && showrushbonus == 1 && (rushbonus[i] > 0))
+                    {
+                        step = (rushbonus[i] >= 50) ? 50 : rushbonus[i];
+                        addscore(i, step);
+                        rushbonus[i] -= step;
+                        finishtime = 0;
+                    }""".replace("\n", newline)
+        if sc_body.count(old_step) != 1:
+            raise RuntimeError(f"Expected one score counting step block in showcomplete in {engine}")
+        sc_body = sc_body.replace(old_step, new_step, 1)
+
+        old_skip = """        if(bothnewkeys & (FLAG_ANYBUTTON | FLAG_ESC))
+        {
+            done = 1;
+        }""".replace("\n", newline)
+        new_skip = """        if(_time > (u32)(global_config.game_speed / 2) && (bothnewkeys & (FLAG_ANYBUTTON | FLAG_ESC)))
+        {
+            done = 1;
+        }""".replace("\n", newline)
+        if sc_body.count(old_skip) != 1:
+            raise RuntimeError(f"Expected one skip check in showcomplete in {engine}")
+        sc_body = sc_body.replace(old_skip, new_skip, 1)
+        text = text[:sc_start] + sc_body + text[sc_end:]
+
+    # 2. Interactive high-score name entry in hallfame(1) when player makes top 10.
+    old_hof_save = """        saveHighScoreFile();
+    }
+
+    _time = 0;""".replace("\n", newline)
+    new_hof_save = """        {
+            int new_rank = -1;
+            for(i = 0; i < 10; i++)
+            {
+                if(topten[i])
+                {
+                    new_rank = i;
+                    break;
+                }
+            }
+            if(new_rank >= 0)
+            {
+                static const char charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_ ";
+                int charset_len = (int)(sizeof(charset) - 1);
+                char entry[9] = "VIC     ";
+                int pos = 0;
+                int blink = 0;
+                int name_done = 0;
+
+                bothnewkeys = 0;
+                while(!name_done)
+                {
+                    char hdr[64];
+                    char sub[64];
+                    int y0, slot_w = 16, total_w = 8 * 16, start_x, char_y, c;
+
+                    snprintf(hdr, sizeof(hdr), Tr("NEW HIGH SCORE!"));
+                    snprintf(sub, sizeof(sub), "RANK #%d  -  %" PRIu64, new_rank + 1, savescore.highsc[new_rank]);
+
+                    y0 = (videomodes.vRes - (fontheight(3) + fontheight(0) * 3 + 40)) / 2;
+                    font_printf((videomodes.hRes - font_string_width(3, "%s", hdr)) / 2, y0, 3, 0, "%s", hdr);
+                    font_printf((videomodes.hRes - font_string_width(0, "%s", sub)) / 2, y0 + fontheight(3) + 10, 0, 0, "%s", sub);
+                    font_printf((videomodes.hRes - font_string_width(0, "%s", Tr("ENTER YOUR NAME:"))) / 2, y0 + fontheight(3) + fontheight(0) + 20, 0, 0, "%s", Tr("ENTER YOUR NAME:"));
+
+                    start_x = (videomodes.hRes - total_w) / 2;
+                    char_y = y0 + fontheight(3) + fontheight(0) * 2 + 30;
+                    for(c = 0; c < 8; c++)
+                    {
+                        char ch_buf[2] = { entry[c], 0 };
+                        int is_sel = (c == pos);
+                        int flash_on = ((blink / 10) % 2) == 0;
+                        int ch_font = (is_sel && !flash_on) ? 0 : 3;
+                        int cw = font_string_width(ch_font, "%s", ch_buf);
+                        int cx = start_x + c * slot_w + (slot_w - cw) / 2;
+                        int sx = start_x + c * slot_w + 1;
+                        int sy = char_y + fontheight(3) + 2;
+
+                        font_printf(cx, char_y, ch_font, 0, "%s", ch_buf);
+                        if(is_sel && flash_on)
+                        {
+                            int left = start_x + c * slot_w;
+                            int top = char_y - 3;
+                            int right = left + slot_w - 1;
+                            int bottom = sy + 2;
+                            int layer = HUD_Z + 3;
+                            spriteq_add_line(left, top, right, top, layer, color_yellow, NULL);
+                            spriteq_add_line(right, top, right, bottom, layer, color_yellow, NULL);
+                            spriteq_add_line(right, bottom, left, bottom, layer, color_yellow, NULL);
+                            spriteq_add_line(left, bottom, left, top, layer, color_yellow, NULL);
+                        }
+                        else if(is_sel)
+                        {
+                            spriteq_add_line(sx, sy, sx + slot_w - 3, sy, HUD_Z + 3, color_yellow, NULL);
+                        }
+                    }
+
+                    update(0, 0);
+                    blink++;
+
+                    if(bothnewkeys & FLAG_MOVEUP)
+                    {
+                        const char *pcur = strchr(charset, entry[pos]);
+                        int idx = pcur ? (int)(pcur - charset) : 0;
+                        idx = (idx + 1) % charset_len;
+                        entry[pos] = charset[idx];
+                        sound_play_sample(global_sample_list.beep, 0, savedata.effectvol, savedata.effectvol, 100);
+                    }
+                    else if(bothnewkeys & FLAG_MOVEDOWN)
+                    {
+                        const char *pcur = strchr(charset, entry[pos]);
+                        int idx = pcur ? (int)(pcur - charset) : 0;
+                        idx = (idx + charset_len - 1) % charset_len;
+                        entry[pos] = charset[idx];
+                        sound_play_sample(global_sample_list.beep, 0, savedata.effectvol, savedata.effectvol, 100);
+                    }
+                    else if(bothnewkeys & (FLAG_MOVERIGHT | FLAG_ATTACK))
+                    {
+                        if(pos < 7)
+                        {
+                            pos++;
+                        }
+                        else
+                        {
+                            name_done = 1;
+                        }
+                        sound_play_sample(global_sample_list.beep, 0, savedata.effectvol, savedata.effectvol, 100);
+                    }
+                    else if(bothnewkeys & (FLAG_MOVELEFT | FLAG_JUMP))
+                    {
+                        if(pos > 0)
+                        {
+                            pos--;
+                        }
+                        sound_play_sample(global_sample_list.beep, 0, savedata.effectvol, savedata.effectvol, 100);
+                    }
+                    else if(bothnewkeys & (FLAG_START | FLAG_ESC))
+                    {
+                        name_done = 1;
+                        sound_play_sample(global_sample_list.beep, 0, savedata.effectvol, savedata.effectvol, 100);
+                    }
+                }
+
+                for(i = 7; i >= 0 && entry[i] == ' '; i--)
+                {
+                    entry[i] = '\\0';
+                }
+                if(entry[0] == '\\0')
+                {
+                    strcpy(entry, "VIC");
+                }
+                strncpy(savescore.hscoren[new_rank], entry, MAX_NAME_LEN - 1);
+                savescore.hscoren[new_rank][MAX_NAME_LEN - 1] = '\\0';
+            }
+        }
+        saveHighScoreFile();
+    }
+
+    _time = 0;""".replace("\n", newline)
+
+    if "NEW HIGH SCORE!" not in text:
+        if text.count(old_hof_save) != 1:
+            raise RuntimeError(f"Expected one saveHighScoreFile block in hallfame in {engine}")
+        text = text.replace(old_hof_save, new_hof_save, 1)
+
+    if text != original:
+        with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("Usage: patch_openbor_controls.py OPENBOR_SOURCE SETTINGS_FILE")
@@ -440,6 +885,8 @@ def main() -> None:
     patch_keyboard_defaults(source)
     patch_menu_text_macro(source)
     patch_openbor_pause_menu(source)
+    patch_openbor_stage_complete(source)
+    patch_openbor_high_score_entry(source)
     patch_entity_sprite_bounds(source)
     patch_sprite_queue_lookup(source)
     patch_saved_keyboard_mapping(Path(sys.argv[2]))

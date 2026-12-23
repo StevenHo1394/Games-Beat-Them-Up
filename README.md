@@ -21,13 +21,13 @@ Double-click `tools\run-dev.bat` or run it from this folder. At the title prompt
 
 - W/A/S/D: move up/left/down/right; W/S also choose menu items
 - P: punch; press repeatedly for the three-hit combo
-- K: unassigned; a separate kick is not implemented yet
+- K: kick; high-impact roundhouse kick
 - J: jump; jump and press P for a jump attack
 - Enter: confirm menu choices and pause
 - Escape: pause during a stage; press Escape again to resume
 - Alt+F4: close the game
 
-Menus render selected text in the normal light font and use a flashing yellow outline instead of black text. During a stage, Escape opens the pause menu with **Resume**, **Restart Stage**, **Quit to Title**, and **Exit Game**. W/S changes the selection, and Enter or P confirms. The stage ends when Vic reaches the illuminated EXIT sign after clearing the street waves. The OpenBOR menu lets you configure a controller if one is connected.
+Menus render selected text in the normal light font and use a flashing yellow outline instead of black text. During a stage, Escape opens the pause menu with **Resume**, **Restart Stage**, **Quit to Title**, and **Exit Game**. W/S changes the selection, and Enter or P confirms. The stage ends automatically after clearing the final street wave. The OpenBOR menu lets you configure a controller if one is connected.
 
 ## Build and run
 

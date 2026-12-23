@@ -5,7 +5,9 @@ z 160 232 160
 music data/music/night_drive 0
 background data/bgs/night_district.png 0.5
 panel data/bgs/street_panel.png none none
-order aaaaaaaaaaaa
+panel data/bgs/street_panel_b.png none none
+panel data/bgs/street_panel_c.png none none
+order abcabcabcabc
 
 spawn RUNNER 0
 coords 270 205 0
@@ -48,7 +50,3 @@ coords 305 221 0
 at 1320
 wait
 at 1320
-
-spawn EXIT 0
-coords 270 210 0
-at 1800

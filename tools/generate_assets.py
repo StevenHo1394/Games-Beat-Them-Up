@@ -66,6 +66,15 @@ FONT_GLYPHS = {
 }
 
 
+def _shade(rgb: tuple[int, int, int], delta: int) -> tuple[int, int, int, int]:
+    return (
+        max(0, min(255, rgb[0] + delta)),
+        max(0, min(255, rgb[1] + delta)),
+        max(0, min(255, rgb[2] + delta)),
+        255,
+    )
+
+
 class Image:
     def __init__(self, width: int, height: int, color: tuple[int, int, int, int] = TRANSPARENT):
         self.width = width
@@ -88,6 +97,79 @@ class Image:
                 if ((px + 0.5 - cx) / rx) ** 2 + ((py + 0.5 - cy) / ry) ** 2 <= 1:
                     start = (py * self.width + px) * 4
                     self.pixels[start:start + 4] = bytes(color)
+
+    def set_pixel(self, x: int, y: int, color: tuple[int, int, int, int]) -> None:
+        if 0 <= x < self.width and 0 <= y < self.height:
+            start = (y * self.width + x) * 4
+            self.pixels[start:start + 4] = bytes(color)
+
+    def get_alpha(self, x: int, y: int) -> int:
+        if 0 <= x < self.width and 0 <= y < self.height:
+            return self.pixels[(y * self.width + x) * 4 + 3]
+        return 0
+
+    def capsule(
+        self,
+        x0: float,
+        y0: float,
+        x1: float,
+        y1: float,
+        r0: float,
+        r1: float,
+        color: tuple[int, int, int, int],
+        hi_color: tuple[int, int, int, int] | None = None,
+    ) -> None:
+        dx = x1 - x0
+        dy = y1 - y0
+        len_sq = dx * dx + dy * dy
+        max_r = max(r0, r1) + 1
+        min_x = max(0, int(min(x0, x1) - max_r))
+        max_x = min(self.width - 1, int(max(x0, x1) + max_r))
+        min_y = max(0, int(min(y0, y1) - max_r))
+        max_y = min(self.height - 1, int(max(y0, y1) + max_r))
+        for py in range(min_y, max_y + 1):
+            for px in range(min_x, max_x + 1):
+                cx = px + 0.5
+                cy = py + 0.5
+                t = 0.0 if len_sq == 0 else max(0.0, min(1.0, ((cx - x0) * dx + (cy - y0) * dy) / len_sq))
+                proj_x = x0 + t * dx
+                proj_y = y0 + t * dy
+                r = r0 + t * (r1 - r0)
+                dist_sq = (cx - proj_x) ** 2 + (cy - proj_y) ** 2
+                if dist_sq <= r * r:
+                    if hi_color is not None and (cy - proj_y) < -r * 0.25:
+                        self.set_pixel(px, py, hi_color)
+                    else:
+                        self.set_pixel(px, py, color)
+
+    def add_outline(self, outline: tuple[int, int, int, int]) -> None:
+        to_mark: list[tuple[int, int]] = []
+        for py in range(self.height):
+            for px in range(self.width):
+                if self.get_alpha(px, py) == 0:
+                    if (
+                        self.get_alpha(px - 1, py) > 0
+                        or self.get_alpha(px + 1, py) > 0
+                        or self.get_alpha(px, py - 1) > 0
+                        or self.get_alpha(px, py + 1) > 0
+                    ):
+                        to_mark.append((px, py))
+        for px, py in to_mark:
+            self.set_pixel(px, py, outline)
+
+    def pixel_text(self, text: str, x: int, y: int, color: tuple[int, int, int, int], scale: int = 1) -> None:
+        cursor = x
+        for ch in text.upper():
+            if ch == " ":
+                cursor += 3 * scale
+                continue
+            glyph = FONT_GLYPHS.get(ch)
+            if glyph:
+                for row, bits in enumerate(glyph):
+                    for col, bit in enumerate(bits):
+                        if bit == "1":
+                            self.rect(cursor + col * scale, y + row * scale, scale, scale, color)
+                cursor += 6 * scale
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -271,90 +353,191 @@ def draw_actor(
     pants: tuple[int, int, int],
     build: str,
     detail: str,
+    role: str = "hero",
 ) -> Image:
     image = Image(64, 76)
-    outline = (23, 22, 37, 255)
-    skin = (244, 184, 137, 255)
-    jacket_color = (*jacket, 255)
-    trim_color = (*trim, 255)
-    pants_color = (*pants, 255)
-    shoe = (39, 39, 55, 255)
+    outline = (16, 15, 28, 255)
+    skin = (242, 184, 136, 255)
+    skin_hi = (252, 208, 168, 255)
+    skin_lo = (196, 134, 94, 255)
+    jacket_hi = _shade(jacket, 30)
+    jacket_mid = (*jacket, 255)
+    jacket_lo = _shade(jacket, -34)
+    trim_hi = _shade(trim, 24)
+    trim_mid = (*trim, 255)
+    pants_hi = _shade(pants, 20)
+    pants_mid = (*pants, 255)
+    pants_lo = _shade(pants, -28)
+    shirt_dark = (34, 38, 56, 255)
+    shoe = (40, 42, 58, 255)
+    shoe_sole = (216, 220, 232, 255)
+    hair_dark = (30, 24, 42, 255)
+    hair_hi = (68, 58, 92, 255)
 
+    # Knockdown / death sprawl on ground
+    if action in ("fall", "death"):
+        yb = 59 if action == "fall" else 63
+        image.capsule(16, yb + 2, 26, yb + 1, 4.5, 5.0, jacket_mid, jacket_hi)
+        image.capsule(26, yb + 1, 40, yb + 2, 4.2, 3.2, pants_mid, pants_hi)
+        image.capsule(40, yb + 2, 47, yb + 1, 3.0, 2.6, shoe, shoe_sole)
+        image.capsule(11, yb + 1, 16, yb + 2, 4.2, 4.0, skin if action == "fall" else skin_lo, skin_hi)
+        image.capsule(9, yb - 1, 14, yb, 3.0, 2.5, hair_dark, hair_hi)
+        image.add_outline(outline)
+        return image
+
+    scale_w = 1.18 if build == "wide" else 1.0
     bob = [0, -1, 0, 1][frame % 4] if action in ("idle", "walk") else 0
-    crouch = 8 if action in ("fall", "rise") else 0
-    lean = 3 if action == "pain" else 0
-    jump = 7 if action in ("jump", "jumpattack") else 0
-    top = 5 + bob + crouch - jump
-    torso_width = 34 if build == "wide" else 28
-    torso_x = (64 - torso_width) // 2
-    leg_shift = 0
+    crouch = 4 if action == "rise" else 0
+    tuck = 4 if action in ("jump", "jumpattack") else 0
+
+    # Lean & hip center
+    lean_x = 0
+    if action == "pain":
+        lean_x = -4
+    elif action == "kick" and frame == 1:
+        lean_x = -3
+    elif action in ("attack1", "attack2", "attack3") and frame == 1:
+        lean_x = 3
+    elif role == "runner" and action == "walk":
+        lean_x = 2
+
+    hip_x = 31.0 + lean_x * 0.4
+    hip_y = 45.0 + bob + crouch - tuck
+    sh_x = hip_x + lean_x
+    sh_y = hip_y - (16.5 if build == "wide" else 15.5)
+
+    # Leg kinematics (back leg, front leg)
     if action == "walk":
-        leg_shift = [-4, 0, 4, 0][frame % 4]
+        stride = [-7, -2, 7, 2][frame % 4]
+        b_knee = (hip_x - 3 - stride * 0.5, hip_y + 10)
+        b_foot = (hip_x - 4 - stride, 68.0)
+        f_knee = (hip_x + 4 + stride * 0.5, hip_y + 10)
+        f_foot = (hip_x + 5 + stride, 69.0)
     elif action == "jump":
-        leg_shift = -3 if frame % 2 == 0 else 3
+        b_knee = (hip_x - 5, hip_y + 7)
+        b_foot = (hip_x - 7, hip_y + 14)
+        f_knee = (hip_x + 6, hip_y + 5)
+        f_foot = (hip_x + 4, hip_y + 13)
     elif action == "jumpattack":
-        leg_shift = 9
-
-    image.ellipse(9, 68, 46, 7, (12, 13, 24, 100))
-
-    # Legs and shoes.
-    image.rect(17, 44 + bob + crouch - jump, 30, 23, outline)
-    image.rect(20, 47 + bob + crouch - jump, 10, 17, pants_color)
-    image.rect(34, 47 + bob + crouch - jump, 10, 17, pants_color)
-    image.rect(17 + leg_shift, 61 + bob + crouch - jump, 15, 6, outline)
-    image.rect(34 - leg_shift, 61 + bob + crouch - jump, 15, 6, outline)
-    image.rect(16 + leg_shift, 65 + bob + crouch - jump, 16, 5, shoe)
-    image.rect(34 - leg_shift, 65 + bob + crouch - jump, 17, 5, shoe)
-    image.rect(20, 53 + bob + crouch - jump, 4, 6, trim_color)
-    image.rect(39, 53 + bob + crouch - jump, 4, 6, trim_color)
-
-    # Torso, shoulders, and arms.
-    image.rect(torso_x - 3, 23 + top + lean, torso_width + 6, 26, outline)
-    image.rect(torso_x, 25 + top + lean, torso_width, 22, jacket_color)
-    image.rect(torso_x + 3, 25 + top + lean, 5, 21, trim_color)
-    image.rect(torso_x + torso_width - 7, 26 + top + lean, 4, 20, trim_color)
-    image.rect(torso_x + 9, 27 + top + lean, torso_width - 18, 5, (*jacket, 255))
-
-    arm_y = 27 + top + lean
-    image.rect(torso_x - 7, arm_y, 10, 19, outline)
-    image.rect(torso_x - 5, arm_y + 3, 7, 14, jacket_color)
-    if action in ("attack1", "attack2", "attack3", "jumpattack") and frame == 1:
-        image.rect(torso_x + torso_width - 1, arm_y + 1, 15, 9, outline)
-        image.rect(torso_x + torso_width + 2, arm_y + 3, 14, 5, skin)
-        image.rect(torso_x + torso_width + 13, arm_y + 1, 8, 9, trim_color)
+        b_knee = (hip_x - 6, hip_y + 6)
+        b_foot = (hip_x - 9, hip_y + 12)
+        f_knee = (hip_x + 8, hip_y + 3)
+        f_foot = (hip_x + 17, hip_y + 6)
+    elif (action == "kick" and frame == 1) or (action == "attack3" and frame == 2):
+        # Planted back leg + high roundhouse kick
+        b_knee = (hip_x - 4, hip_y + 11)
+        b_foot = (hip_x - 5, 69.0)
+        f_knee = (hip_x + 10, hip_y - 3)
+        f_foot = (hip_x + 22, hip_y - 6)
+    elif action == "kick" and frame == 0:
+        # Chambered knee
+        b_knee = (hip_x - 4, hip_y + 11)
+        b_foot = (hip_x - 5, 69.0)
+        f_knee = (hip_x + 7, hip_y + 1)
+        f_foot = (hip_x + 5, hip_y + 10)
     else:
-        image.rect(torso_x + torso_width - 2, arm_y, 10, 20, outline)
-        image.rect(torso_x + torso_width, arm_y + 3, 7, 14, jacket_color)
-        image.rect(torso_x + torso_width - 1, arm_y + 15, 9, 6, skin)
+        # Fighting stance
+        b_knee = (hip_x - 5, hip_y + 11)
+        b_foot = (hip_x - 6, 68.0)
+        f_knee = (hip_x + 5, hip_y + 11)
+        f_foot = (hip_x + 6, 69.0)
 
-    # Head, hair, and facial details.
-    head_x = 23 - lean
-    image.rect(head_x - 2, 7 + top, 22, 20, outline)
-    image.rect(head_x + 1, 9 + top, 17, 16, skin)
-    image.rect(head_x - 1, 6 + top, 20, 8, outline)
-    image.rect(head_x + 2, 7 + top, 16, 5, trim_color if detail == "band" else outline)
-    image.rect(head_x + 12, 15 + top, 3, 2, (255, 248, 218, 255))
-    image.rect(head_x + 15, 16 + top, 2, 2, outline)
-    image.rect(head_x + 1, 20 + top, 16, 4, skin)
+    # 1. Back leg & shoe
+    image.capsule(hip_x - 2, hip_y, b_knee[0], b_knee[1], 3.8 * scale_w, 3.2 * scale_w, pants_lo, pants_mid)
+    image.capsule(b_knee[0], b_knee[1], b_foot[0], b_foot[1], 3.0 * scale_w, 2.4 * scale_w, pants_lo, pants_mid)
+    image.capsule(b_foot[0] - 1, b_foot[1], b_foot[0] + 4, b_foot[1] + 1, 2.5, 2.2, shoe)
+    image.rect(int(b_foot[0] - 2), int(b_foot[1] + 2), 8, 2, shoe_sole)
 
-    if detail == "visor":
-        image.rect(head_x - 2, 13 + top, 23, 5, (56, 202, 221, 255))
-        image.rect(head_x + 1, 14 + top, 4, 2, (202, 251, 255, 255))
-    elif detail == "band":
-        image.rect(head_x - 2, 11 + top, 21, 4, trim_color)
+    # 2. Back arm (behind torso)
+    b_sh = (sh_x - 5 * scale_w, sh_y + 2)
+    b_elb = (b_sh[0] - 3, b_sh[1] + 7)
+    b_hand = (b_elb[0] + 5, b_elb[1] - 2)
+    arm_col = skin if role == "bruiser" else jacket_lo
+    image.capsule(b_sh[0], b_sh[1], b_elb[0], b_elb[1], 2.8 * scale_w, 2.4 * scale_w, arm_col)
+    image.capsule(b_elb[0], b_elb[1], b_hand[0], b_hand[1], 2.3 * scale_w, 2.2, skin_lo)
 
-    # A different attack silhouette gives the final combo hit a kick.
-    if action in ("attack3", "jumpattack") and frame == 2:
-        image.rect(37, 38 + top, 17, 9, outline)
-        image.rect(48, 36 + top, 13, 8, pants_color)
-        image.rect(57, 35 + top, 7, 9, shoe)
+    # 3. Torso (tapered V-shape from shoulders to waist)
+    image.capsule(sh_x, sh_y + 2, hip_x, hip_y - 1, 7.2 * scale_w, 5.2 * scale_w, jacket_mid, jacket_hi)
+    # Shirt / chest opening
+    image.capsule(sh_x + 1, sh_y + 2, hip_x + 1, hip_y - 2, 2.6, 2.0, shirt_dark)
+    if role == "bruiser":
+        image.capsule(sh_x + 1, sh_y + 2, sh_x + 1, sh_y + 7, 2.6, 2.2, skin, skin_hi)
+        image.rect(int(sh_x - 4), int(sh_y + 1), 2, 13, trim_mid)
+        image.rect(int(sh_x + 4), int(sh_y + 1), 2, 13, trim_mid)
+    elif role == "enforcer":
+        image.capsule(sh_x - 6, sh_y + 1, sh_x - 3, sh_y + 3, 3.2, 2.6, trim_mid, trim_hi)
+        image.capsule(sh_x + 4, sh_y + 1, sh_x + 7, sh_y + 3, 3.2, 2.6, trim_mid, trim_hi)
+        image.rect(int(sh_x - 1), int(sh_y + 4), 4, 5, trim_hi)
+    else:
+        image.rect(int(sh_x - 2), int(sh_y + 2), 2, 10, trim_mid)
+        image.rect(int(sh_x + 3), int(sh_y + 2), 2, 10, trim_mid)
+    # 4. Front leg & shoe (then belt over waist)
+    image.capsule(hip_x + 2, hip_y + 1, f_knee[0], f_knee[1], 3.8 * scale_w, 3.2 * scale_w, pants_mid, pants_hi)
+    image.capsule(f_knee[0], f_knee[1], f_foot[0], f_foot[1], 3.1 * scale_w, 2.5 * scale_w, pants_mid, pants_hi)
+    if role == "hero":
+        image.capsule(hip_x + 3, hip_y + 3, f_knee[0] + 1, f_knee[1], 1.1, 1.0, trim_mid)
+    image.capsule(f_foot[0] - 1, f_foot[1], f_foot[0] + 4, f_foot[1] + 1, 2.6, 2.3, shoe)
+    image.rect(int(f_foot[0] - 2), int(f_foot[1] + 2), 8, 2, shoe_sole)
+    image.capsule(hip_x - 4 * scale_w, hip_y - 1, hip_x + 4 * scale_w, hip_y - 1, 1.6, 1.6, trim_mid, trim_hi)
 
-    if action == "fall":
-        image.rect(11, 54, 43, 10, outline)
-        image.rect(14, 56, 35, 6, jacket_color)
-    elif action == "pain":
-        image.rect(9, 29 + top, 10, 18, trim_color)
+    # 5. Neck & Head
+    head_x = sh_x + 1
+    head_y = sh_y - 9.0
+    image.capsule(sh_x, sh_y, head_x, head_y + 4, 2.6, 2.4, skin_lo)
+    image.capsule(head_x, head_y - 2, head_x, head_y + 3, 5.2, 4.4, skin, skin_hi)
+    # Jaw shadow & expressive eye
+    image.rect(int(head_x - 3), int(head_y + 4), 7, 2, skin_lo)
+    image.rect(int(head_x + 2), int(head_y), 3, 2, (252, 248, 234, 255))
+    image.set_pixel(int(head_x + 4), int(head_y), outline)
+    image.set_pixel(int(head_x + 4), int(head_y + 1), outline)
+    image.rect(int(head_x + 1), int(head_y - 2), 4, 1, hair_dark)
 
+    if role == "hero":
+        # Spiky 90s hair + headband with fluttering tails
+        image.capsule(head_x - 2, head_y - 4, head_x + 3, head_y - 5, 3.6, 3.2, hair_dark, hair_hi)
+        image.capsule(head_x - 1, head_y - 7, head_x + 1, head_y - 5, 2.2, 2.4, hair_dark, hair_hi)
+        image.capsule(head_x + 3, head_y - 6, head_x + 4, head_y - 4, 1.8, 2.0, hair_hi)
+        image.rect(int(head_x - 5), int(head_y - 3), 10, 2, trim_mid)
+        tail_y = int(head_y - 2 + (frame % 2))
+        image.capsule(head_x - 5, tail_y, head_x - 10, tail_y + 2, 1.2, 0.9, trim_hi)
+    elif role == "runner":
+        # Tall punk mohawk
+        image.capsule(head_x - 1, head_y - 4, head_x + 2, head_y - 10, 2.6, 1.6, trim_mid, trim_hi)
+    elif role == "bruiser":
+        # Shaved head, shades, goatee
+        image.rect(int(head_x + 1), int(head_y - 2), 5, 3, (28, 30, 44, 255))
+        image.set_pixel(int(head_x + 2), int(head_y - 1), (110, 130, 168, 255))
+        image.rect(int(head_x + 1), int(head_y + 4), 4, 2, hair_dark)
+    elif role == "enforcer":
+        # Helmet + glowing cyan visor
+        image.capsule(head_x - 1, head_y - 4, head_x + 2, head_y - 5, 4.2, 3.8, jacket_lo, jacket_hi)
+        image.rect(int(head_x), int(head_y - 2), 6, 3, (48, 214, 236, 255))
+        image.rect(int(head_x + 1), int(head_y - 2), 2, 1, (206, 252, 255, 255))
+
+    # 6. Front arm (punching / guarding)
+    f_sh = (sh_x + 4 * scale_w, sh_y + 2)
+    sleeve_col = skin if role == "bruiser" else jacket_mid
+    sleeve_hi = skin_hi if role == "bruiser" else jacket_hi
+    if action in ("attack1", "attack2", "attack3", "jumpattack") and frame == 1:
+        reach = 19 if action == "attack3" else 15
+        punch_y = f_sh[1] + (2 if action == "jumpattack" else -1)
+        f_hand = (f_sh[0] + reach, punch_y)
+        image.capsule(f_sh[0], f_sh[1], f_sh[0] + 6, punch_y, 3.0 * scale_w, 2.6, sleeve_col, sleeve_hi)
+        image.capsule(f_sh[0] + 6, punch_y, f_hand[0], f_hand[1], 2.5, 2.3, skin, skin_hi)
+        glove = trim_hi if role == "hero" else skin_lo
+        image.capsule(f_hand[0] - 1, f_hand[1], f_hand[0] + 2, f_hand[1], 3.0, 2.8, glove)
+    else:
+        f_elb = (f_sh[0] + 1, f_sh[1] + 6)
+        f_hand = (f_elb[0] + 5, f_elb[1] - 3)
+        image.capsule(f_sh[0], f_sh[1], f_elb[0], f_elb[1], 2.9 * scale_w, 2.5 * scale_w, sleeve_col, sleeve_hi)
+        image.capsule(f_elb[0], f_elb[1], f_hand[0], f_hand[1], 2.4, 2.3, skin, skin_hi)
+        if role == "hero":
+            image.capsule(f_hand[0], f_hand[1], f_hand[0] + 1, f_hand[1], 2.4, 2.2, trim_mid)
+
+    if action == "pain":
+        image.capsule(head_x - 7, head_y, head_x - 5, head_y + 4, 1.4, 1.0, trim_hi)
+
+    image.add_outline(outline)
     return image
 
 
@@ -373,6 +556,8 @@ def write_actor_set(name: str, palette: dict[str, object]) -> None:
         "death": 2,
         "spawn": 1,
     }
+    if name == "hero":
+        actions["kick"] = 3
     for action, count in actions.items():
         for frame in range(count):
             image = draw_actor(
@@ -383,61 +568,194 @@ def write_actor_set(name: str, palette: dict[str, object]) -> None:
                 palette["pants"],
                 palette["build"],
                 palette["detail"],
+                role=name,
             )
             image.save(DATA / "chars" / name.lower() / f"{action}_{frame}.png")
 
 
 def make_city() -> None:
-    sky = Image(320, 240, (18, 24, 48, 255))
-    # Distant glow and stars.
-    for x, y, color in [
-        (20, 31, (95, 186, 221, 255)), (71, 52, (154, 90, 193, 255)),
-        (244, 37, (88, 194, 210, 255)), (284, 65, (230, 95, 129, 255)),
-    ]:
-        sky.rect(x, y, 2, 2, color)
-    buildings = [
-        (0, 75, 42, 99, (29, 40, 68, 255)),
-        (31, 56, 46, 118, (35, 44, 72, 255)),
-        (69, 88, 40, 86, (26, 35, 62, 255)),
-        (105, 42, 58, 132, (34, 39, 68, 255)),
-        (157, 72, 45, 102, (29, 43, 68, 255)),
-        (196, 51, 55, 123, (38, 42, 72, 255)),
-        (245, 84, 39, 90, (27, 39, 66, 255)),
-        (278, 62, 42, 112, (39, 39, 66, 255)),
-    ]
-    for index, (x, y, width, height, color) in enumerate(buildings):
-        sky.rect(x, y, width, height, (12, 17, 34, 255))
-        sky.rect(x + 2, y + 2, width - 4, height - 2, color)
-        sky.rect(x + 4, y + 5, width - 8, 2, (76, 81, 112, 255))
-        for wy in range(y + 13, y + height - 8, 13):
-            for wx in range(x + 6, x + width - 5, 11):
-                tint = (242, 165, 95, 255) if (wx + wy + index) % 3 else (86, 194, 211, 255)
-                sky.rect(wx, wy, 4, 5, tint)
-        if index in (1, 4, 6):
-            sky.rect(x + 8, y + 33, width - 16, 8, (143, 55, 120, 255))
-            sky.rect(x + 11, y + 36, width - 22, 2, (255, 193, 101, 255))
+    bg_path = DATA / "bgs" / "night_district.png"
+    if not bg_path.exists():
+        sky = Image(320, 240, (18, 24, 48, 255))
+        # Distant glow and stars.
+        for x, y, color in [
+            (20, 31, (95, 186, 221, 255)), (71, 52, (154, 90, 193, 255)),
+            (244, 37, (88, 194, 210, 255)), (284, 65, (230, 95, 129, 255)),
+        ]:
+            sky.rect(x, y, 2, 2, color)
+        buildings = [
+            (0, 75, 42, 99, (29, 40, 68, 255)),
+            (31, 56, 46, 118, (35, 44, 72, 255)),
+            (69, 88, 40, 86, (26, 35, 62, 255)),
+            (105, 42, 58, 132, (34, 39, 68, 255)),
+            (157, 72, 45, 102, (29, 43, 68, 255)),
+            (196, 51, 55, 123, (38, 42, 72, 255)),
+            (245, 84, 39, 90, (27, 39, 66, 255)),
+            (278, 62, 42, 112, (39, 39, 66, 255)),
+        ]
+        for index, (x, y, width, height, color) in enumerate(buildings):
+            sky.rect(x, y, width, height, (12, 17, 34, 255))
+            sky.rect(x + 2, y + 2, width - 4, height - 2, color)
+            sky.rect(x + 4, y + 5, width - 8, 2, (76, 81, 112, 255))
+            for wy in range(y + 13, y + height - 8, 13):
+                for wx in range(x + 6, x + width - 5, 11):
+                    tint = (242, 165, 95, 255) if (wx + wy + index) % 3 else (86, 194, 211, 255)
+                    sky.rect(wx, wy, 4, 5, tint)
+            if index in (1, 4, 6):
+                sky.rect(x + 8, y + 33, width - 16, 8, (143, 55, 120, 255))
+                sky.rect(x + 11, y + 36, width - 22, 2, (255, 193, 101, 255))
 
-    # Distant storefronts, sidewalk, and road beneath the walkable panel.
-    sky.rect(0, 150, 320, 19, (38, 42, 59, 255))
-    sky.rect(0, 154, 320, 3, (70, 78, 95, 255))
-    sky.rect(0, 169, 320, 71, (24, 28, 41, 255))
-    sky.rect(0, 172, 320, 4, (68, 68, 81, 255))
-    sky.rect(0, 204, 320, 2, (44, 47, 61, 255))
-    for x in range(8, 320, 37):
-        sky.rect(x, 221, 19, 2, (55, 59, 73, 255))
-    sky.save(DATA / "bgs" / "night_district.png")
+        # Distant storefronts, sidewalk, and road beneath the walkable panel.
+        sky.rect(0, 150, 320, 19, (38, 42, 59, 255))
+        sky.rect(0, 154, 320, 3, (70, 78, 95, 255))
+        sky.rect(0, 169, 320, 71, (24, 28, 41, 255))
+        sky.rect(0, 172, 320, 4, (68, 68, 81, 255))
+        sky.rect(0, 204, 320, 2, (44, 47, 61, 255))
+        for x in range(8, 320, 37):
+            sky.rect(x, 221, 19, 2, (55, 59, 73, 255))
+        sky.save(bg_path)
 
-    # The transparent upper half lets characters move in front of the skyline.
-    panel = Image(320, 244)
-    panel.rect(0, 154, 320, 20, (46, 51, 68, 255))
-    panel.rect(0, 154, 320, 3, (92, 100, 112, 255))
-    panel.rect(0, 160, 320, 2, (34, 39, 54, 255))
-    panel.rect(0, 174, 320, 70, (28, 31, 44, 255))
-    panel.rect(0, 174, 320, 3, (75, 76, 86, 255))
-    panel.rect(0, 205, 320, 2, (43, 47, 60, 255))
-    for x in range(5, 320, 44):
-        panel.rect(x, 222, 20, 2, (55, 59, 73, 255))
-    panel.save(DATA / "bgs" / "street_panel.png")
+    # Three street-level panel variants with transparent upper sky so the skyline shows through.
+    def build_street_panel(variant: str) -> Image:
+        panel = Image(320, 244)
+        trim_dark = (18, 20, 34, 255)
+        brick_a = (56, 39, 52, 255)
+        brick_b = (44, 34, 48, 255)
+        brick_hi = (78, 54, 68, 255)
+        mortar = (32, 25, 38, 255)
+        metal = (62, 70, 92, 255)
+        metal_hi = (98, 108, 134, 255)
+        neon_cyan = (66, 224, 236, 255)
+        neon_pink = (232, 76, 148, 255)
+        neon_amber = (255, 198, 92, 255)
+        win_warm = (242, 188, 104, 255)
+        win_cool = (52, 128, 158, 255)
+
+        def draw_brick_wall(x0: int, y0: int, w: int, h: int, base: tuple[int, int, int, int]) -> None:
+            panel.rect(x0, y0, w, h, trim_dark)
+            panel.rect(x0 + 1, y0 + 2, w - 2, h - 2, base)
+            panel.rect(x0, y0, w, 3, metal_hi)
+            panel.rect(x0, y0 + 3, w, 2, metal)
+            for by in range(y0 + 8, y0 + h - 2, 7):
+                panel.rect(x0 + 2, by, w - 4, 1, mortar)
+                offset = 6 if ((by // 7) % 2) else 0
+                for bx in range(x0 + 4 + offset, x0 + w - 4, 12):
+                    panel.rect(bx, by - 6, 1, 6, mortar)
+                    if (bx + by) % 5 == 0:
+                        panel.rect(bx + 2, by - 5, 6, 3, brick_hi)
+
+        if variant == "a":
+            # Left: ARCADE storefront; Right: brick apartment/alley entrance
+            draw_brick_wall(0, 84, 196, 70, brick_a)
+            draw_brick_wall(196, 92, 124, 62, brick_b)
+            # Neon ARCADE sign
+            panel.rect(24, 93, 92, 17, trim_dark)
+            panel.rect(26, 95, 88, 13, (28, 24, 48, 255))
+            panel.rect(26, 95, 88, 1, neon_pink)
+            panel.rect(26, 107, 88, 1, neon_pink)
+            panel.pixel_text("ARCADE", 34, 98, neon_cyan, 1)
+            # Glowing display window + doorway
+            panel.rect(18, 116, 76, 34, trim_dark)
+            panel.rect(21, 119, 70, 28, (24, 44, 68, 255))
+            panel.rect(26, 126, 16, 20, win_cool)
+            panel.rect(48, 124, 16, 22, (74, 54, 102, 255))
+            panel.rect(28, 129, 12, 6, neon_amber)
+            panel.rect(108, 115, 34, 39, trim_dark)
+            panel.rect(111, 118, 28, 36, (36, 42, 62, 255))
+            panel.rect(115, 122, 20, 14, win_warm)
+            # Alley shutter on right building
+            panel.rect(214, 112, 64, 42, trim_dark)
+            for sy in range(115, 152, 5):
+                panel.rect(217, sy, 58, 3, metal)
+                panel.rect(217, sy, 58, 1, metal_hi)
+            # Streetlamp post
+            panel.rect(294, 68, 4, 86, metal_hi)
+            panel.rect(288, 66, 16, 5, trim_dark)
+            panel.rect(290, 70, 12, 4, neon_amber)
+        elif variant == "b":
+            # Left: 24H DINER with striped awning; Right: corner shop
+            draw_brick_wall(0, 88, 214, 66, brick_b)
+            draw_brick_wall(214, 82, 106, 72, brick_a)
+            # Striped awning
+            for ax in range(12, 180, 12):
+                stripe_c = (182, 54, 72, 255) if ((ax // 12) % 2 == 0) else (228, 216, 198, 255)
+                panel.rect(ax, 108, 12, 10, stripe_c)
+            panel.rect(12, 118, 168, 2, trim_dark)
+            # 24H neon sign
+            panel.rect(18, 91, 50, 15, trim_dark)
+            panel.rect(20, 93, 46, 11, (38, 22, 36, 255))
+            panel.pixel_text("24H", 26, 95, neon_amber, 1)
+            # Warm diner windows
+            for wx in (22, 74, 126):
+                panel.rect(wx, 123, 42, 24, trim_dark)
+                panel.rect(wx + 2, 125, 38, 20, win_warm)
+                panel.rect(wx + 4, 127, 34, 4, (255, 226, 158, 255))
+            # Right shop windows & AC unit
+            panel.rect(232, 95, 22, 14, metal_hi)
+            panel.rect(235, 98, 16, 8, metal)
+            panel.rect(228, 118, 72, 36, trim_dark)
+            panel.rect(231, 121, 66, 33, (28, 34, 52, 255))
+            panel.rect(236, 125, 26, 16, win_cool)
+            panel.rect(268, 125, 24, 28, (46, 52, 74, 255))
+            # Fire hydrant on sidewalk edge
+            panel.rect(194, 142, 10, 14, trim_dark)
+            panel.rect(196, 144, 6, 10, (198, 52, 62, 255))
+            panel.rect(194, 146, 10, 3, (226, 76, 86, 255))
+        else:
+            # Variant c: METRO shuttered warehouse + chain-link alley gap
+            draw_brick_wall(0, 86, 142, 68, brick_a)
+            # Open alley gap (x=142..196) showing skyline behind a low fence
+            panel.rect(142, 134, 54, 20, trim_dark)
+            for fx in range(144, 196, 6):
+                panel.rect(fx, 136, 2, 16, metal)
+            panel.rect(142, 134, 54, 2, metal_hi)
+            draw_brick_wall(196, 84, 124, 70, brick_b)
+            # METRO neon sign
+            panel.rect(210, 92, 74, 16, trim_dark)
+            panel.rect(212, 94, 70, 12, (20, 32, 48, 255))
+            panel.pixel_text("METRO", 218, 97, neon_cyan, 1)
+            # Roll-up shutters on both buildings
+            for sx, sw in ((16, 82), (212, 86)):
+                panel.rect(sx, 114, sw, 40, trim_dark)
+                for sy in range(117, 152, 5):
+                    panel.rect(sx + 3, sy, sw - 6, 3, metal)
+                    panel.rect(sx + 3, sy, sw - 6, 1, metal_hi)
+            # Trash bin by the fence
+            panel.rect(152, 139, 18, 16, trim_dark)
+            panel.rect(154, 141, 14, 12, (58, 78, 72, 255))
+            panel.rect(152, 139, 18, 3, metal_hi)
+
+        # Sidewalk (y=154..173) with curb highlight and slab joints
+        panel.rect(0, 154, 320, 20, (54, 59, 78, 255))
+        panel.rect(0, 154, 320, 2, (96, 104, 124, 255))
+        panel.rect(0, 170, 320, 4, (82, 88, 106, 255))
+        panel.rect(0, 173, 320, 2, (20, 22, 34, 255))
+        for sx in range(0, 320, 40):
+            panel.rect(sx, 155, 1, 18, (38, 42, 58, 255))
+
+        # Asphalt road (y=174..243)
+        panel.rect(0, 175, 320, 69, (26, 29, 42, 255))
+        panel.rect(0, 175, 320, 3, (18, 20, 30, 255))
+        # Subtle asphalt texture & lane dividers
+        for gx in range(6, 320, 29):
+            panel.rect(gx, 188 + (gx % 7), 3, 1, (36, 40, 56, 255))
+            panel.rect((gx + 14) % 316, 218 + (gx % 5), 4, 1, (36, 40, 56, 255))
+        for dx in range(10, 320, 48):
+            panel.rect(dx, 206, 22, 3, (96, 92, 68, 255))
+        if variant == "b":
+            # Storm drain by curb
+            panel.rect(108, 176, 24, 6, trim_dark)
+            for gx in range(111, 130, 4):
+                panel.rect(gx, 177, 2, 4, metal)
+        elif variant == "c":
+            # Manhole cover
+            panel.ellipse(156, 194, 26, 10, (42, 46, 62, 255))
+            panel.ellipse(160, 196, 18, 6, (58, 63, 82, 255))
+        return panel
+
+    build_street_panel("a").save(DATA / "bgs" / "street_panel.png")
+    build_street_panel("b").save(DATA / "bgs" / "street_panel_b.png")
+    build_street_panel("c").save(DATA / "bgs" / "street_panel_c.png")
 
 
 def make_exit() -> None:
@@ -465,6 +783,9 @@ def make_exit() -> None:
 
 
 def make_logo() -> None:
+    logo_path = DATA / "bgs" / "logo.png"
+    if logo_path.exists():
+        return
     image = Image(320, 240, (13, 18, 35, 255))
     for x, y, width, height in [
         (0, 86, 48, 87), (39, 64, 55, 109), (86, 94, 42, 79),
@@ -511,6 +832,10 @@ def make_logo() -> None:
 
 
 def make_title() -> None:
+    title_path = DATA / "bgs" / "title.png"
+    titleb_path = DATA / "bgs" / "titleb.png"
+    if title_path.exists() and titleb_path.exists():
+        return
     image = Image(320, 240, (13, 18, 35, 255))
     for x, y, width, height in [
         (0, 78, 43, 94), (35, 60, 52, 112), (82, 91, 47, 81),

@@ -2,9 +2,11 @@ name VIC
 type player
 health 100
 speed 7
-jumpheight 5
+jumpheight 3
 jumpspeed 10
-shadow 0
+shadow 2
+
+com a2 freespecial
 
 anim spawn
 delay 8
@@ -66,6 +68,18 @@ frame data/chars/hero/attack3_1.png
 attack1 0
 frame data/chars/hero/attack3_2.png
 
+anim freespecial
+delay 6
+bbox 18 12 29 50 16
+offset 32 72
+attack1 0
+frame data/chars/hero/kick_0.png
+attack1 38 22 30 18 14 1 0 0 10 18
+sound data/sounds/punch.wav
+frame data/chars/hero/kick_1.png
+attack1 0
+frame data/chars/hero/kick_2.png
+
 anim jump
 delay 8
 bbox 18 12 29 50 16
@@ -73,6 +87,18 @@ offset 32 72
 sound data/sounds/jump.wav
 frame data/chars/hero/jump_0.png
 frame data/chars/hero/jump_1.png
+
+anim freespecial
+delay 6
+bbox 18 12 29 50 16
+offset 32 72
+attack1 0
+frame data/chars/hero/kick_0.png
+attack1 38 22 30 18 14 1 0 0 10 18
+sound data/sounds/punch.wav
+frame data/chars/hero/kick_1.png
+attack1 0
+frame data/chars/hero/kick_2.png
 
 anim jumpattack
 delay 7

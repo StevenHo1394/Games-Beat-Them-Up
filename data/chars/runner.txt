@@ -4,7 +4,7 @@ health 28
 speed 8
 aggression 3
 aimove chase
-shadow 0
+shadow 2
 
 anim spawn
 delay 8
