@@ -348,7 +348,69 @@ def make_music() -> None:
 
     music_path = DATA / "music" / "night_drive.wav"
     write_wav(music_path, samples)
-    (DATA / "music" / "remix.wav").write_bytes(music_path.read_bytes())
+
+    # Energetic 144 BPM 90s arcade synth-rock title track for remix.wav
+    t_bpm = 144
+    t_beat = 60 / t_bpm
+    t_bars = 8
+    t_samples = [0.0] * round(t_beat * 4 * t_bars * SAMPLE_RATE)
+    t_roots = (45, 48, 43, 41)  # A - C - G - F driving progression
+    t_riff = (0, 7, 12, 10, 12, 15, 14, 12)
+
+    def t_tone(start: float, duration: float, note: int, volume: float, harmonics: tuple[float, ...]) -> None:
+        begin = round(start * SAMPLE_RATE)
+        length = min(round(duration * SAMPLE_RATE), len(t_samples) - begin)
+        if length <= 0:
+            return
+        base = frequency(note)
+        for frame in range(length):
+            seconds = frame / SAMPLE_RATE
+            attack = min(1.0, seconds * 90)
+            release = min(1.0, (duration - seconds) * 14)
+            envelope = max(0.0, attack * release)
+            phase = 2 * math.pi * base * seconds
+            value = sum(weight * math.sin(phase * harmonic) for harmonic, weight in enumerate(harmonics, 1))
+            t_samples[begin + frame] += value * volume * envelope
+
+    def t_drum(start: float, duration: float, volume: float, seed: int, low_tone: float = 0.0) -> None:
+        begin = round(start * SAMPLE_RATE)
+        length = min(round(duration * SAMPLE_RATE), len(t_samples) - begin)
+        rng = random.Random(seed)
+        phase = 0.0
+        for frame in range(max(0, length)):
+            seconds = frame / SAMPLE_RATE
+            envelope = math.exp(-seconds * (18 if low_tone else 26))
+            noise = rng.uniform(-1.0, 1.0)
+            if low_tone:
+                phase += 2 * math.pi * max(40, low_tone - seconds * 140) / SAMPLE_RATE
+                noise = noise * 0.18 + math.sin(phase)
+            t_samples[begin + frame] += noise * volume * envelope
+
+    for bar_index in range(t_bars):
+        root = t_roots[bar_index % len(t_roots)]
+        start = bar_index * 4 * t_beat
+        # Punchy power-chord stabs on 1 and 2.5
+        for stab in (0.0, 1.5 * t_beat, 3.0 * t_beat):
+            for interval in (12, 19, 24):
+                t_tone(start + stab, t_beat * 0.55, root + interval, 0.09, (1.0, 0.45, 0.25, 0.12))
+        # Driving 16th-note octave bassline
+        for step in range(16):
+            bass_note = root - 12 + (12 if step % 2 == 1 else 0)
+            t_tone(start + step * t_beat / 4, t_beat * 0.22, bass_note, 0.18, (1.0, 0.35, 0.15))
+        # Bright arcade lead riff
+        for step in range(8):
+            lead_note = root + 24 + t_riff[(step + bar_index * 2) % len(t_riff)]
+            t_tone(start + step * t_beat / 2, t_beat * 0.42, lead_note, 0.12, (1.0, 0.5, 0.28, 0.14))
+        # Driving 4-on-the-floor kick, snappy snare, 16th hi-hats
+        for count in range(4):
+            bstart = start + count * t_beat
+            t_drum(bstart, 0.18, 0.42, 500 + bar_index * 8 + count, 115)
+            if count in (1, 3):
+                t_drum(bstart, 0.15, 0.30, 600 + bar_index * 8 + count)
+            for sub in range(4):
+                t_drum(bstart + sub * t_beat / 4, 0.03, 0.06 if sub % 2 == 0 else 0.035, 700 + bar_index * 16 + count * 4 + sub)
+
+    write_wav(DATA / "music" / "remix.wav", t_samples)
 
 
 def make_sound_effects() -> None:
@@ -633,7 +695,7 @@ def draw_actor(
 
 
 def write_actor_set(name: str, palette: dict[str, object]) -> None:
-    if name == "hero" and (DATA / "chars" / "hero" / "idle_0.png").exists():
+    if name in ("hero", "bruiser", "enforcer") and (DATA / "chars" / name / "idle_0.png").exists():
         return
     actions = {
         "idle": 2,
@@ -663,6 +725,19 @@ def write_actor_set(name: str, palette: dict[str, object]) -> None:
                 palette["detail"],
                 role=name,
             )
+            if name == "runner":
+                scaled = Image(112, 112)
+                for dy in range(112):
+                    sy = round((dy - 106) / 1.6 + 70)
+                    if 0 <= sy < image.height:
+                        for dx in range(112):
+                            sx = round((dx - 56) / 1.6 + 32)
+                            if 0 <= sx < image.width:
+                                start = (sy * image.width + sx) * 4
+                                color = tuple(image.pixels[start:start + 4])
+                                if color[3] > 0:
+                                    scaled.set_pixel(dx, dy, color)
+                image = scaled
             image.save(DATA / "chars" / name.lower() / f"{action}_{frame}.png")
 
 

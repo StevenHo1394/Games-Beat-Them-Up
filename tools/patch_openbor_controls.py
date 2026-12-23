@@ -924,6 +924,69 @@ def patch_remove_load_game_menu(source: Path) -> None:
             output_file.write(text)
 
 
+def patch_arrow_keys_support(source: Path) -> None:
+    control_c = source / "engine" / "sdl" / "control.c"
+    with control_c.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+    newline = "\r\n" if "\r\n" in text else "\n"
+
+    anchor = """\t\tfor(i = 0; i < JOY_MAX_INPUTS; i++)
+\t\t{
+\t\t\tt = pcontrols->settings[i];
+\t\t\tif(t >= SDLK_FIRST && t < SDLK_LAST){
+                if(keystate[t]) k |= (1<<i);
+\t\t\t}
+\t\t}""".replace("\n", newline)
+
+    replacement = anchor + """
+
+\t\tif(player == 0)
+\t\t{
+\t\t\tif(keystate[SDL_SCANCODE_UP])    k |= (1 << SDID_MOVEUP);
+\t\t\tif(keystate[SDL_SCANCODE_DOWN])  k |= (1 << SDID_MOVEDOWN);
+\t\t\tif(keystate[SDL_SCANCODE_LEFT])  k |= (1 << SDID_MOVELEFT);
+\t\t\tif(keystate[SDL_SCANCODE_RIGHT]) k |= (1 << SDID_MOVERIGHT);
+\t\t}""".replace("\n", newline)
+
+    if "keystate[SDL_SCANCODE_UP]" not in text:
+        if text.count(anchor) != 1:
+            raise RuntimeError(f"Expected one keyboard scan loop in {control_c}")
+        text = text.replace(anchor, replacement, 1)
+
+    if text != original:
+        with control_c.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
+def patch_center_press_start(source: Path) -> None:
+    engine = source / "engine" / "openbor.c"
+    with engine.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+    newline = "\r\n" if "\r\n" in text else "\n"
+
+    old_ps = """            if((_time % global_config.game_speed) < (global_config.game_speed / 2))
+            {
+                _menutextm(0, 0, 0, Tr("PRESS START"));
+            }""".replace("\n", newline)
+    new_ps = """            if((_time % global_config.game_speed) < (global_config.game_speed / 2))
+            {
+                const char *ps = Tr("PRESS START");
+                int psw = font_string_width(3, "%s", ps);
+                font_printf((videomodes.hRes - psw) / 2, (videomodes.vRes - fontheight(3)) / 2, 3, 0, "%s", ps);
+            }""".replace("\n", newline)
+
+    if "font_string_width(3, \"%s\", ps)" not in text:
+        if text.count(old_ps) != 1:
+            raise RuntimeError(f"Expected one PRESS START block in {engine}")
+        text = text.replace(old_ps, new_ps, 1)
+
+    if text != original:
+        with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("Usage: patch_openbor_controls.py OPENBOR_SOURCE SETTINGS_FILE")
@@ -931,6 +994,7 @@ def main() -> None:
     source = Path(sys.argv[1])
     patched_files = (
         source / "engine" / "sdl" / "control.h",
+        source / "engine" / "sdl" / "control.c",
         source / "engine" / "openbor.h",
         source / "engine" / "openbor.c",
         source / "engine" / "source" / "gamelib" / "spriteq.c",
@@ -938,7 +1002,9 @@ def main() -> None:
     before = {path: path.read_bytes() for path in patched_files}
 
     patch_keyboard_defaults(source)
+    patch_arrow_keys_support(source)
     patch_menu_text_macro(source)
+    patch_center_press_start(source)
     patch_openbor_pause_menu(source)
     patch_openbor_stage_complete(source)
     patch_openbor_high_score_entry(source)
