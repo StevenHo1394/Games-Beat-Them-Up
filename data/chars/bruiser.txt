@@ -67,6 +67,6 @@ frame data/chars/bruiser/rise_1.png
 anim death
 delay 10
 bbox 0 0 0 0 0
-offset 32 72
+offset 56 106
 frame data/chars/bruiser/death_0.png
 frame data/chars/bruiser/death_1.png

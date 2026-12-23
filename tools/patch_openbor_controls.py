@@ -636,7 +636,7 @@ static void blur_dim_screen(s_screen *scr)
 
     screen_status &= ~IN_SCREEN_SHOW_COMPLETE;""".replace("\n", newline)
 
-    if "freescreen(complete_blur_bg);" not in text.split("void showcomplete(int num)")[1].split("void savelevelinfo()")[0]:
+    if "freescreen(&complete_blur_bg);" not in text.split("void showcomplete(int num)")[1].split("void savelevelinfo()")[0]:
         if text.count(old_complete_end) != 1:
             raise RuntimeError(f"Expected one showcomplete end block in {engine}")
         text = text.replace(old_complete_end, new_complete_end)
@@ -959,6 +959,24 @@ def patch_arrow_keys_support(source: Path) -> None:
             output_file.write(text)
 
 
+def patch_default_video_scale(source: Path) -> None:
+    engine = source / "engine" / "openbor.c"
+    with engine.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+
+    old_scale = "savedata.hwscale = 1.0;"
+    new_scale = "savedata.hwscale = 3.0;"
+    if new_scale not in text:
+        if text.count(old_scale) != 1:
+            raise RuntimeError(f"Expected one default hwscale assignment in {engine}")
+        text = text.replace(old_scale, new_scale, 1)
+
+    if text != original:
+        with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
 def patch_center_press_start(source: Path) -> None:
     engine = source / "engine" / "openbor.c"
     with engine.open("r", encoding="utf-8", newline="") as input_file:
@@ -1005,6 +1023,7 @@ def main() -> None:
     patch_arrow_keys_support(source)
     patch_menu_text_macro(source)
     patch_center_press_start(source)
+    patch_default_video_scale(source)
     patch_openbor_pause_menu(source)
     patch_openbor_stage_complete(source)
     patch_openbor_high_score_entry(source)

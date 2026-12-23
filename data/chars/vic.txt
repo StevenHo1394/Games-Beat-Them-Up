@@ -88,18 +88,6 @@ sound data/sounds/jump.wav
 frame data/chars/hero/jump_0.png
 frame data/chars/hero/jump_1.png
 
-anim freespecial
-delay 6
-bbox 38 14 36 88 18
-offset 56 106
-attack1 0
-frame data/chars/hero/kick_0.png
-attack1 62 24 46 30 14 1 0 0 10 18
-sound data/sounds/punch.wav
-frame data/chars/hero/kick_1.png
-attack1 0
-frame data/chars/hero/kick_2.png
-
 anim jumpattack
 delay 7
 bbox 38 14 36 88 18
@@ -137,6 +125,6 @@ frame data/chars/hero/rise_1.png
 anim death
 delay 10
 bbox 0 0 0 0 0
-offset 32 72
+offset 56 106
 frame data/chars/hero/death_0.png
 frame data/chars/hero/death_1.png
