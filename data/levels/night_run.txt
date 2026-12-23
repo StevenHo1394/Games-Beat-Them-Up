@@ -22,7 +22,7 @@ spawn BRUISER 0
 coords 285 215 0
 at 420
 spawn RUNNER 0
-coords 315 198 0
+coords -40 202 0
 at 420
 wait
 at 420
@@ -34,7 +34,7 @@ spawn BRUISER 0
 coords 310 220 0
 at 850
 spawn RUNNER 0
-coords 300 211 0
+coords -40 212 0
 at 850
 wait
 at 850
@@ -43,10 +43,23 @@ spawn ENFORCER 0
 coords 286 214 0
 at 1320
 spawn RUNNER 0
-coords 313 200 0
+coords -40 198 0
 at 1320
 spawn BRUISER 0
 coords 305 221 0
 at 1320
 wait
 at 1320
+
+spawn WARLORD 0
+boss 1
+coords 295 208 0
+at 1750
+spawn RUNNER 0
+coords -40 196 0
+at 1750
+spawn BRUISER 0
+coords 320 222 0
+at 1750
+wait
+at 1750

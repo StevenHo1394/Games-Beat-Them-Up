@@ -1,0 +1,86 @@
+name WARLORD
+type enemy
+health 180
+speed 6
+aggression 2
+aimove chase
+shadow 2
+
+anim spawn
+delay 8
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/warlord/spawn_0.png
+
+anim idle
+loop 1
+delay 9
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/warlord/idle_0.png
+frame data/chars/warlord/idle_1.png
+
+anim walk
+loop 1
+delay 8
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/warlord/walk_0.png
+frame data/chars/warlord/walk_1.png
+frame data/chars/warlord/walk_2.png
+frame data/chars/warlord/walk_3.png
+
+anim attack1
+range 0 92
+delay 8
+bbox 44 12 56 122 24
+offset 72 136
+attack1 0
+frame data/chars/warlord/attack1_0.png
+attack1 78 32 58 34 18 1 0 0 14 22
+sound data/sounds/punch.wav
+frame data/chars/warlord/attack1_1.png
+attack1 0
+frame data/chars/warlord/attack1_2.png
+
+anim attack2
+range 0 105
+delay 9
+bbox 44 12 56 122 24
+offset 72 136
+attack1 0
+frame data/chars/warlord/attack2_0.png
+attack1 76 26 62 42 22 1 0 0 18 24
+sound data/sounds/punch.wav
+frame data/chars/warlord/attack2_1.png
+attack1 0
+frame data/chars/warlord/attack2_2.png
+
+anim pain
+delay 7
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/warlord/pain_0.png
+frame data/chars/warlord/pain_1.png
+
+anim fall
+delay 11
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/warlord/fall_0.png
+sound data/sounds/fall.wav
+frame data/chars/warlord/fall_1.png
+
+anim rise
+delay 10
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/warlord/rise_0.png
+frame data/chars/warlord/rise_1.png
+
+anim death
+delay 12
+bbox 0 0 0 0 0
+offset 72 136
+frame data/chars/warlord/death_0.png
+frame data/chars/warlord/death_1.png

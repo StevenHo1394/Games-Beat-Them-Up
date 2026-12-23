@@ -2,4 +2,5 @@ load VIC data/chars/vic.txt
 know RUNNER data/chars/runner.txt
 know BRUISER data/chars/bruiser.txt
 know ENFORCER data/chars/enforcer.txt
+know WARLORD data/chars/warlord.txt
 know EXIT data/chars/exit.txt

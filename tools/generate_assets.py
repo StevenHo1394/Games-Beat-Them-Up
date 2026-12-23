@@ -282,15 +282,18 @@ def write_wav(path: Path, samples: list[float]) -> None:
 
 
 def make_music() -> None:
-    bpm = 100
-    beat = 60 / bpm
-    bars = 8
-    samples = [0.0] * round(beat * 4 * bars * SAMPLE_RATE)
-    roots = (45, 41, 48, 43)
-    scale = (0, 3, 5, 7, 10, 12, 15, 17)
-
     def frequency(note: int) -> float:
         return 440 * 2 ** ((note - 69) / 12)
+
+    # Brand-new energetic 138 BPM 90s arcade beat-em-up Stage 1 BGM (night_drive.wav)
+    # Key of E minor: E - G - D - C driving street-brawler progression
+    bpm = 138
+    beat = 60 / bpm
+    bars = 16
+    samples = [0.0] * round(beat * 4 * bars * SAMPLE_RATE)
+    roots = (40, 43, 38, 36, 40, 43, 45, 43)
+    lead_a = (0, 7, 10, 7, 12, 10, 7, 5)
+    lead_b = (12, 10, 7, 10, 12, 15, 14, 12)
 
     def tone(start: float, duration: float, note: int, volume: float, harmonics: tuple[float, ...]) -> None:
         begin = round(start * SAMPLE_RATE)
@@ -300,8 +303,8 @@ def make_music() -> None:
         base = frequency(note)
         for frame in range(length):
             seconds = frame / SAMPLE_RATE
-            attack = min(1.0, seconds * 45)
-            release = min(1.0, (duration - seconds) * 8)
+            attack = min(1.0, seconds * 95)
+            release = min(1.0, (duration - seconds) * 14)
             envelope = max(0.0, attack * release)
             phase = 2 * math.pi * base * seconds
             value = sum(weight * math.sin(phase * harmonic) for harmonic, weight in enumerate(harmonics, 1))
@@ -314,37 +317,42 @@ def make_music() -> None:
         phase = 0.0
         for frame in range(max(0, length)):
             seconds = frame / SAMPLE_RATE
-            envelope = math.exp(-seconds * (15 if low_tone else 24))
+            envelope = math.exp(-seconds * (18 if low_tone else 26))
             noise = rng.uniform(-1.0, 1.0)
             if low_tone:
-                phase += 2 * math.pi * max(35, low_tone - seconds * 85) / SAMPLE_RATE
-                noise = noise * 0.15 + math.sin(phase)
+                phase += 2 * math.pi * max(40, low_tone - seconds * 145) / SAMPLE_RATE
+                noise = noise * 0.18 + math.sin(phase)
             samples[begin + frame] += noise * volume * envelope
 
     for bar_index in range(bars):
         root = roots[bar_index % len(roots)]
         start = bar_index * 4 * beat
-        for chord_tone in (root + 12, root + 16, root + 19):
-            tone(start, 4 * beat * 0.92, chord_tone, 0.075, (1.0, 0.18))
-
+        # Heavy power-chord stabs with gritty harmonics
+        for stab in (0.0, 1.5 * beat, 2.5 * beat, 3.0 * beat):
+            for interval in (12, 19, 24):
+                tone(start + stab, beat * 0.48, root + interval, 0.085, (1.0, 0.48, 0.26, 0.12))
+        # Punchy 16th-note driving synth bass
+        for step in range(16):
+            accent = 1.0 if step % 4 == 0 else (0.72 if step % 2 == 1 else 0.85)
+            bass_note = root - 12 + (12 if step in (3, 7, 11, 14, 15) else 0)
+            tone(start + step * beat / 4, beat * 0.21, bass_note, 0.19 * accent, (1.0, 0.38, 0.18))
+        # Dual-section heroic arcade lead riff (bars 0-7 vs 8-15)
+        riff = lead_a if (bar_index % 16) < 8 else lead_b
         for step in range(8):
-            note = root + 24 + scale[(step + bar_index) % len(scale)]
-            tone(start + step * beat / 2, beat * 0.36, note, 0.09, (1.0, 0.24, 0.08))
-
+            lead_note = root + 24 + riff[(step + bar_index) % len(riff)]
+            tone(start + step * beat / 2, beat * 0.40, lead_note, 0.125, (1.0, 0.52, 0.28, 0.15))
+        # Driving 4-on-the-floor kick, cracking snare, 16th hi-hats & bar-end fill
         for count in range(4):
-            beat_start = start + count * beat
-            tone(beat_start, beat * 0.72, root - 12, 0.22, (1.0, 0.2))
-            if count in (0, 2):
-                noise_hit(beat_start, 0.2, 0.35, bar_index * 8 + count, 95)
-            else:
-                noise_hit(beat_start, 0.14, 0.18, bar_index * 8 + count)
-            for subdivision in range(2):
-                noise_hit(
-                    beat_start + subdivision * beat / 2,
-                    0.035,
-                    0.045 if subdivision == 0 else 0.03,
-                    100 + bar_index * 16 + count * 2 + subdivision,
-                )
+            bstart = start + count * beat
+            noise_hit(bstart, 0.18, 0.44, 100 + bar_index * 8 + count, 118)
+            if count in (1, 3):
+                noise_hit(bstart, 0.15, 0.32, 200 + bar_index * 8 + count)
+            for sub in range(4):
+                vol = 0.062 if sub % 2 == 0 else 0.036
+                if bar_index % 4 == 3 and count == 3 and sub >= 2:
+                    noise_hit(bstart + sub * beat / 4, 0.10, 0.24, 350 + bar_index * 16 + sub)
+                else:
+                    noise_hit(bstart + sub * beat / 4, 0.03, vol, 300 + bar_index * 16 + count * 4 + sub)
 
     music_path = DATA / "music" / "night_drive.wav"
     write_wav(music_path, samples)
@@ -695,7 +703,7 @@ def draw_actor(
 
 
 def write_actor_set(name: str, palette: dict[str, object]) -> None:
-    if name in ("hero", "bruiser", "enforcer") and (DATA / "chars" / name / "idle_0.png").exists():
+    if name in ("hero", "runner", "bruiser", "enforcer") and (DATA / "chars" / name / "idle_0.png").exists():
         return
     actions = {
         "idle": 2,
