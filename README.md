@@ -11,9 +11,9 @@ The game's editable source is in this folder:
 - `tools\patch_openbor_controls.py`: applies the default keyboard mapping and pause-menu behavior to the OpenBOR checkout and existing settings.
 - `tools\build-dev.bat` and `tools\run-dev.bat`: build and launch scripts.
 
-The OpenBOR engine source is a separate checkout, not copied into this game folder. By default, `build-dev.bat` looks for it in the `openbor` directory beside this project. Set `OPENBOR_SOURCE` to the checkout directory if it is elsewhere.
+The OpenBOR engine source is fetched by `build-dev.bat` into the ignored `vendor\openbor\` directory at the exact pinned commit. An `OPENBOR_SOURCE` override is available for an existing clean checkout of that same commit.
 
-This folder's `.gitignore` excludes generated engine/build files, the packaged PAK, and local save/log/screenshot data. The source definitions and asset generator remain in the project.
+This folder's `.gitignore` excludes generated engine/build files, the vendored engine checkout, the packaged PAK, local evidence, and save/log/screenshot data. The source definitions and asset generator remain in the project.
 
 ## Play
 
@@ -21,7 +21,7 @@ Double-click `tools\run-dev.bat` or run it from this folder. At the title prompt
 
 - W/A/S/D: move up/left/down/right; W/S also choose menu items
 - P: punch; press repeatedly for the three-hit combo
-- K: kick
+- K: unassigned; a separate kick is not implemented yet
 - J: jump; jump and press P for a jump attack
 - Enter: confirm menu choices and pause
 - Escape: pause during a stage; press Escape again to resume
@@ -29,11 +29,25 @@ Double-click `tools\run-dev.bat` or run it from this folder. At the title prompt
 
 Menus render selected text in the normal light font and use a flashing yellow outline instead of black text. During a stage, Escape opens the pause menu with **Resume**, **Restart Stage**, **Quit to Title**, and **Exit Game**. W/S changes the selection, and Enter or P confirms. The stage ends when Vic reaches the illuminated EXIT sign after clearing the street waves. The OpenBOR menu lets you configure a controller if one is connected.
 
-## Rebuild on the development machine
+## Build and run
 
-Run `tools\build-dev.bat`, then `tools\run-dev.bat`. The build script regenerates the original PNG art, builds the pinned OpenBOR checkout in `build-m0`, creates a PAK32 module with `borpak`, and copies the engine and its license into `OpenBOR\`.
+Requirements: Windows x64, MSYS2 UCRT64 with GCC, CMake 3.24 or newer, Ninja, and Git installed under the MSYS2 root; Python 3.9 or newer must be available as `python`. Install the MSYS2 packages `mingw-w64-ucrt-x86_64-gcc`, `mingw-w64-ucrt-x86_64-cmake`, `mingw-w64-ucrt-x86_64-ninja`, and `git`.
 
-Before building, set `OPENBOR_SOURCE` to the OpenBOR checkout directory if it is not in the default sibling `openbor` directory. The checkout needs its `build-m0` Ninja configuration.
+From the repository root, run:
+
+```bat
+set "MSYS2_ROOT=C:\msys64"
+tools\build-dev.bat
+tools\run-dev.bat
+```
+
+`MSYS2_ROOT` defaults to `C:\msys64`; set it to the MSYS2 installation root if installed elsewhere. The build script configures the OpenBOR Ninja build itself, including the UCRT64 `-liconv` link setting, and packages the module with `borpak`.
+
+The script fetches OpenBOR from `https://github.com/DCurrent/openbor.git` at commit `541e59c5525b22f706c2d0260831fe07b7ab8b2e`. The repo-local `vendor\openbor\` checkout is disposable: each build resets it to the pin and removes its generated/untracked files, including `build-m0`. Do not keep local edits there. An `OPENBOR_SOURCE` override must already be at the exact pinned commit and have a clean worktree; the script will patch that override in place but will not reset or clean it.
+
+For the Windows toolchain, the script builds from a disposable shared clone under `%TEMP%` so compiler/linker paths do not split at spaces in the project path. It removes that temporary checkout after packaging.
+
+The baseline toolchain recorded for this build is MSYS2 UCRT64 GCC 16.2.0, CMake 4.5.2, Ninja 1.13.2, MSYS2 Git 2.56.1 (`%MSYS2_ROOT%\usr\bin\git.exe`), and Python 3.14.7. The build script prints the versions it uses on each run.
 
 Character, stage, font, music, and sound effects are generated locally by `tools\generate_assets.py`; no third-party game art, music, or sound is included. The title menu has a looping background track, and the stage has its own loop. OpenBOR's BSD-3-Clause engine license notice is distributed as `OpenBOR\LICENSE.OpenBOR.txt`.
 

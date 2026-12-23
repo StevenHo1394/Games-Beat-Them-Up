@@ -4,4 +4,6 @@
 /OpenBOR/Logs/*
 /OpenBOR/Saves/*
 /OpenBOR/ScreenShots/*
+/vendor/openbor/
+/evidence/
 __pycache__/

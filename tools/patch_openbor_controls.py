@@ -12,14 +12,15 @@ KEYBOARD_DEFAULTS = {
     "CONTROL_DEFAULT1_LEFT": "SDL_SCANCODE_A",
     "CONTROL_DEFAULT1_RIGHT": "SDL_SCANCODE_D",
     "CONTROL_DEFAULT1_FIRE1": "SDL_SCANCODE_P",
-    "CONTROL_DEFAULT1_FIRE2": "SDL_SCANCODE_K",
+    "CONTROL_DEFAULT1_FIRE2": "SDL_SCANCODE_UNKNOWN",
     "CONTROL_DEFAULT1_FIRE5": "SDL_SCANCODE_J",
 }
 
-SAVED_DEFAULT_KEYS = (26, 22, 4, 7, 19, 14, 29, 27, 13)
+SAVED_DEFAULT_KEYS = (26, 22, 4, 7, 19, 0, 29, 27, 13)
 SAVED_LEGACY_DEFAULT_KEYS = (
     (82, 81, 80, 79, 4, 22, 29, 27, 7),
     (81, 82, 80, 79, 4, 22, 29, 27, 7),
+    (26, 22, 4, 7, 19, 14, 29, 27, 13),
 )
 
 
@@ -311,6 +312,7 @@ def patch_entity_sprite_bounds(source: Path) -> None:
     with engine.open("r", encoding="utf-8", newline="") as input_file:
         text = input_file.read()
     original = text
+    newline = "\r\n" if "\r\n" in text else "\n"
 
     entity_frame = re.compile(r"(?m)^(\s*)if\(f < sprites_loaded\)$")
     guarded_entity_frame = re.compile(r"(?m)^\s*if\(f >= 0 && f < sprites_loaded\)$")
@@ -338,8 +340,87 @@ def patch_entity_sprite_bounds(source: Path) -> None:
     elif not guarded_shadow_frame.search(text):
         raise RuntimeError(f"Could not find the entity shadow bounds check in {engine}")
 
+    plain_shadow_add = """                                spriteq_add_sprite(qx, qy, z, shadowsprites[useshadow - 1], &shadowmethod, 0);
+                                if (use_mirror)
+                                {
+                                    spriteq_add_sprite(qx, sy, sz, shadowsprites[useshadow - 1], &shadowmethod, 0);
+                                }""".replace("\n", newline)
+    guarded_plain_shadow_add = """                                if (useshadow > 0 && useshadow <= (int)(sizeof(shadowsprites) / sizeof(shadowsprites[0])) &&
+                                        shadowsprites[useshadow - 1] >= 0 &&
+                                        (uint64_t)shadowsprites[useshadow - 1] < sprites_loaded)
+                                {
+                                    spriteq_add_sprite(qx, qy, z, shadowsprites[useshadow - 1], &shadowmethod, 0);
+                                    if (use_mirror)
+                                    {
+                                        spriteq_add_sprite(qx, sy, sz, shadowsprites[useshadow - 1], &shadowmethod, 0);
+                                    }
+                                }""".replace("\n", newline)
+    if guarded_plain_shadow_add in text:
+        pass
+    elif text.count(plain_shadow_add) == 1:
+        text = text.replace(plain_shadow_add, guarded_plain_shadow_add)
+    else:
+        raise RuntimeError(f"Expected one plain shadow sprite block in {engine}")
+
     if text != original:
         with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
+def patch_sprite_queue_lookup(source: Path) -> None:
+    sprite_queue = source / "engine" / "source" / "gamelib" / "spriteq.c"
+    with sprite_queue.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+
+    newline = "\r\n" if "\r\n" in text else "\n"
+    old_lookup = """    extern s_sprite_map *sprite_map;
+    s_sprite *loadsprite2(char * filename, int * width, int * height);
+    s_sprite *frame = sprite_map[id].node->sprite;
+    if(frame == NULL)
+    {
+        sprite_map[id].node->sprite = frame = loadsprite2(sprite_map[id].node->filename, NULL, NULL);
+    }""".replace("\n", newline)
+    guarded_lookup = """    extern s_sprite_map *sprite_map;
+    extern uint64_t sprites_loaded;
+    s_sprite *loadsprite2(char * filename, int * width, int * height);
+    s_sprite_map *entry;
+    s_sprite *frame;
+
+    if(sprite_map == NULL || id < 0 || (uint64_t)id >= sprites_loaded)
+    {
+        printf("spriteq_add_sprite: invalid sprite id %d (loaded=%" PRIu64 ")\\n", id, sprites_loaded);
+        return;
+    }
+
+    entry = &sprite_map[id];
+    if(entry->node == NULL)
+    {
+        printf("spriteq_add_sprite: sprite id %d has no map node\\n", id);
+        return;
+    }
+
+    frame = entry->node->sprite;
+    if(frame == NULL)
+    {
+        frame = loadsprite2(entry->node->filename, NULL, NULL);
+        if(frame == NULL)
+        {
+            printf("spriteq_add_sprite: failed to load sprite id %d from %s\\n", id, entry->node->filename);
+            return;
+        }
+        entry->node->sprite = frame;
+    }""".replace("\n", newline)
+
+    if guarded_lookup in text:
+        pass
+    elif text.count(old_lookup) == 1:
+        text = text.replace(old_lookup, guarded_lookup)
+    else:
+        raise RuntimeError(f"Expected one sprite lookup block in {sprite_queue}")
+
+    if text != original:
+        with sprite_queue.open("w", encoding="utf-8", newline="") as output_file:
             output_file.write(text)
 
 
@@ -348,11 +429,28 @@ def main() -> None:
         raise SystemExit("Usage: patch_openbor_controls.py OPENBOR_SOURCE SETTINGS_FILE")
 
     source = Path(sys.argv[1])
+    patched_files = (
+        source / "engine" / "sdl" / "control.h",
+        source / "engine" / "openbor.h",
+        source / "engine" / "openbor.c",
+        source / "engine" / "source" / "gamelib" / "spriteq.c",
+    )
+    before = {path: path.read_bytes() for path in patched_files}
+
     patch_keyboard_defaults(source)
     patch_menu_text_macro(source)
     patch_openbor_pause_menu(source)
     patch_entity_sprite_bounds(source)
+    patch_sprite_queue_lookup(source)
     patch_saved_keyboard_mapping(Path(sys.argv[2]))
+
+    changed = [path for path in patched_files if path.read_bytes() != before[path]]
+    if changed:
+        print("Patched OpenBOR files:")
+        for path in changed:
+            print(f"  {path.relative_to(source)}")
+    else:
+        print("OpenBOR source already patched; no engine files changed.")
 
 
 if __name__ == "__main__":

@@ -4,3 +4,4 @@ lives 3
 credits 3
 skipselect VIC
 file data/levels/night_run.txt
+next

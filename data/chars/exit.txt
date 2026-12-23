@@ -1,6 +1,5 @@
 name EXIT
 type endlevel
-subtype touch
 health 1
 shadow 0
 
