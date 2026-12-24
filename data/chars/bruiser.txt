@@ -4,7 +4,7 @@ health 52
 speed 5
 aggression -3
 aimove chase
-diesound data/sounds/ko_groan.wav
+diesound data/sounds/bruiser_ko.wav
 shadow 2
 
 anim spawn
@@ -75,7 +75,6 @@ anim death
 delay 7
 bbox 0 0 0 0 0
 offset 56 106
-sound data/sounds/ko_groan.wav
 frame data/chars/bruiser/pain_0.png
 delay 8
 frame data/chars/bruiser/rise_0.png

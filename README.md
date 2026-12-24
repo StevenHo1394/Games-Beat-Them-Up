@@ -9,6 +9,7 @@ The game's editable source is in this folder:
 - `data\levels\` and `data\chars\`: OpenBOR stage and character definitions (`kira.txt`, `runner.txt`, `bruiser.txt`, `enforcer.txt`, `warlord.txt`).
 - `tools\generate_assets.py`: synthesizes the 3D colour-graded fonts (`font*.png`), 144 BPM title music (`remix.wav`), 138 BPM Stage 1 BGM (`night_drive.wav`), sound effects, and 16-bit street panels (`street_panel*.png`), while preserving custom/generated sprite sheets and backdrops.
 - `tools\patch_openbor_controls.py`: patches the pinned OpenBOR source for default keyboard controls (including arrow keys), 960×720 default window scale, pause menu, blurred centered Stage Complete tally, Hall of Fame high-score name entry, and removal of the unused `Load Game` menu item.
+- `tools\smoke_check.py`: validates game data, referenced assets, stage progression, and selected documentation invariants without changing the worktree.
 - `tools\build-dev.bat` and `tools\run-dev.bat`: build and launch scripts.
 - `ASSETS.md`: asset provenance register covering all sprites, backgrounds, fonts, music, and sound effects.
 
@@ -32,6 +33,8 @@ Default keyboard controls:
 
 Menus render selected text with a flashing yellow outline. During a stage, `Escape` opens the pause menu with **Resume**, **Restart Stage**, **Quit to Title**, and **Exit Game**. A 99-second countdown timer (`settime 99`) runs during the stage; clearing all waves including the **WARLORD** boss wave transitions directly to the blurred, center-aligned **Stage Complete** score tally and **Hall of Fame** name entry (if Top 10) before returning to the title screen.
 
+Stage completion is automatic after the final WARLORD wave; there is no EXIT entity to touch.
+
 ## Build and run
 
 Requirements: Windows x64, MSYS2 UCRT64 with GCC, CMake 3.24 or newer, Ninja, and Git installed under the MSYS2 root; Python 3.9 or newer must be available as `python`. Install the MSYS2 packages `mingw-w64-ucrt-x86_64-gcc`, `mingw-w64-ucrt-x86_64-cmake`, `mingw-w64-ucrt-x86_64-ninja`, and `git`.
@@ -53,6 +56,21 @@ For the Windows toolchain, the script builds from a disposable shared clone unde
 The baseline toolchain recorded for this build is MSYS2 UCRT64 GCC 16.2.0, CMake 4.5.2, Ninja 1.13.2, MSYS2 Git 2.56.1 (`%MSYS2_ROOT%\usr\bin\git.exe`), and Python 3.14.7. The build script prints the versions it uses on each run.
 
 OpenBOR's BSD-3-Clause engine license notice is distributed as `OpenBOR\LICENSE.OpenBOR.txt`.
+
+## Smoke check
+
+From the repository root, run:
+
+```bat
+python tools\smoke_check.py
+python tools\smoke_check.py --self-test
+```
+
+The project check is read-only and requires the generated assets to be present in the checkout. The self-test creates isolated temporary fixtures and does not change game data. To verify the OpenBOR patcher's idempotency without patching the real source checkout, also run:
+
+```bat
+python tools\smoke_check.py --openbor-source C:\path\to\clean\openbor
+```
 
 ## Known limits
 

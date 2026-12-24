@@ -4,7 +4,7 @@ health 180
 speed 6
 aggression 2
 aimove chase
-diesound data/sounds/ko_groan.wav
+diesound data/sounds/warlord_ko.wav
 shadow 2
 
 anim spawn
@@ -100,7 +100,6 @@ anim death
 delay 8
 bbox 0 0 0 0 0
 offset 72 136
-sound data/sounds/ko_groan.wav
 frame data/chars/warlord/pain_0.png
 delay 9
 frame data/chars/warlord/rise_0.png

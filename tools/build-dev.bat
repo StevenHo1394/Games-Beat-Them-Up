@@ -53,6 +53,12 @@ echo Toolchain:
 python --version
 echo.
 
+python "%~dp0generate_assets.py"
+if errorlevel 1 exit /b 1
+
+python "%~dp0smoke_check.py"
+if errorlevel 1 exit /b 1
+
 if defined OPENBOR_SOURCE (
     for %%I in ("%OPENBOR_SOURCE%") do set "OPENBOR_SOURCE=%%~fI"
     call :prepare_override
@@ -68,9 +74,6 @@ if defined OPENBOR_OVERRIDE (
     echo WARNING: the override checkout will be patched in place.
 )
 echo.
-
-python "%~dp0generate_assets.py"
-if errorlevel 1 exit /b 1
 
 if not exist "%GAME%\Saves" mkdir "%GAME%\Saves"
 python "%~dp0patch_openbor_controls.py" "%OPENBOR_SOURCE%" "%GAME%\Saves\MetroVice94.cfg"

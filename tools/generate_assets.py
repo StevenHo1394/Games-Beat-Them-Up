@@ -476,29 +476,44 @@ def make_sound_effects() -> None:
         hit_samples[f] = thump + smack + crack
     write_wav(DATA / "sounds" / "beat1.wav", hit_samples)
 
-    # Enemy KO death moan/groan (ko_groan.wav): loud, saturated vocal formant sweep ("Uuuuaaaah!")
-    groan_dur = 0.68
-    groan_count = round(groan_dur * SAMPLE_RATE)
-    groan_samples = [0.0] * groan_count
-    rng_g = random.Random(99)
-    g_phase = 0.0
-    for f in range(groan_count):
-        sec = f / SAMPLE_RATE
-        prog = sec / groan_dur
-        f0 = 220.0 - 125.0 * (prog ** 0.72) + 5.0 * math.sin(2 * math.pi * 6.5 * sec)
-        g_phase += 2 * math.pi * f0 / SAMPLE_RATE
-        vocal = (
-            0.40 * math.sin(g_phase)
-            + 0.55 * math.sin(g_phase * 2.0)
-            + 0.48 * math.sin(g_phase * 3.0)
-            + 0.30 * math.sin(g_phase * 4.0)
-            + 0.16 * math.sin(g_phase * 5.0)
-        )
-        breath = rng_g.uniform(-1.0, 1.0) * 0.16
-        env = min(1.0, sec * 32.0) * ((1.0 - prog) ** 0.9)
-        # Soft-clipping saturation boosts RMS loudness so it cuts clearly over BGM
-        groan_samples[f] = math.tanh((vocal + breath) * 2.8) * env
-    write_wav(DATA / "sounds" / "ko_groan.wav", groan_samples)
+    # Each fighter gets a distinct, compressed formant sweep so the KO voices
+    # stay prominent over the stage music without sharing the same pitch contour.
+    moans = (
+        ("runner_ko.wav", 0.54, 318.0, 174.0, (850.0, 1720.0), 0.27, 8.2),
+        ("bruiser_ko.wav", 0.78, 118.0, 67.0, (430.0, 920.0), 0.42, 4.1),
+        ("enforcer_ko.wav", 0.61, 242.0, 128.0, (690.0, 1380.0), 0.34, 6.3),
+        ("warlord_ko.wav", 0.88, 92.0, 49.0, (310.0, 640.0), 0.52, 3.2),
+    )
+    for sound_index, (filename, duration, start_hz, end_hz, formants, vibrato_hz, grit) in enumerate(moans):
+        samples = [0.0] * round(duration * SAMPLE_RATE)
+        rng_moan = random.Random(900 + sound_index)
+        harmonic_phases = [0.0] * 13
+        formant_a, formant_b = formants
+        for frame in range(len(samples)):
+            sec = frame / SAMPLE_RATE
+            progress = sec / duration
+            pitch = start_hz + (end_hz - start_hz) * (progress ** 0.82)
+            pitch += vibrato_hz * math.sin(2 * math.pi * (5.0 + sound_index) * sec)
+            vocal = 0.0
+            weight_sum = 0.0
+            for harmonic in range(1, len(harmonic_phases)):
+                harmonic_phases[harmonic] += 2 * math.pi * pitch * harmonic / SAMPLE_RATE
+                frequency = pitch * harmonic
+                formant_weight = (
+                    math.exp(-0.5 * ((frequency - formant_a) / (formant_a * 0.32)) ** 2)
+                    + 0.82 * math.exp(-0.5 * ((frequency - formant_b) / (formant_b * 0.28)) ** 2)
+                )
+                weight = formant_weight / (harmonic ** 0.48)
+                vocal += math.sin(harmonic_phases[harmonic]) * weight
+                weight_sum += weight
+            vocal /= max(weight_sum, 1e-6)
+            breath = rng_moan.uniform(-1.0, 1.0) * grit
+            attack = min(1.0, sec * 40.0)
+            release = (1.0 - progress) ** (0.36 + sound_index * 0.05)
+            envelope = attack * release
+            # Gentle compression raises body/RMS while retaining a distinct rasp per fighter.
+            samples[frame] = math.tanh((vocal * 0.86 + breath) * 2.2) * envelope * 1.7
+        write_wav(DATA / "sounds" / filename, samples)
 
 
 def draw_actor(
@@ -1061,30 +1076,6 @@ def make_flash() -> None:
         img.save(DATA / "chars" / "flash" / f"idle_{frame}.png")
 
 
-def make_exit() -> None:
-    image = Image(64, 76)
-    dark = (24, 22, 38, 255)
-    image.ellipse(10, 68, 44, 6, (12, 13, 24, 100))
-    image.rect(14, 12, 36, 56, dark)
-    image.rect(18, 16, 28, 48, (239, 188, 95, 255))
-    image.rect(22, 20, 20, 39, (75, 36, 68, 255))
-    image.rect(25, 25, 14, 34, (33, 39, 59, 255))
-    image.rect(22, 20, 20, 3, (255, 223, 139, 255))
-    glyphs = {
-        "E": ("111", "100", "110", "100", "111"),
-        "X": ("101", "101", "010", "101", "101"),
-        "I": ("111", "010", "010", "010", "111"),
-        "T": ("111", "010", "010", "010", "010"),
-    }
-    text = "EXIT"
-    for index, letter in enumerate(text):
-        for y, row in enumerate(glyphs[letter]):
-            for x, pixel in enumerate(row):
-                if pixel == "1":
-                    image.rect(12 + index * 11 + x * 2, 4 + y * 2, 2, 2, (255, 241, 205, 255))
-    image.save(DATA / "chars" / "exit" / "idle_0.png")
-
-
 def make_logo() -> None:
     logo_path = DATA / "bgs" / "logo.png"
     if logo_path.exists():
@@ -1204,7 +1195,6 @@ def main() -> None:
         "pants": (49, 69, 98), "build": "wide", "detail": "visor",
     })
     make_flash()
-    make_exit()
     make_city()
     make_logo()
     make_title()
