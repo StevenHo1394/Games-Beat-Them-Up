@@ -25,7 +25,9 @@ Root causes in code:
 
 ## Decisions
 
-- **Loudness target for every SFX:** peak ≤ 0.70, RMS 0.08–0.16 for combat sounds, 0.05–0.10 for UI/pickup sounds. KO voices sit at the top of the combat range, not 4× above it. No `tanh` drive above 1.2, no post-gain above 1.0.
+- **Mix hierarchy:** Both Stage 1 and title music sit beneath combat effects. Stage 1 and remix target 0.45 peak; combat SFX target 0.65 peak, KO voices 0.55 peak, and UI/pickup sounds 0.45 peak. SFX must remain audible over the stage music without masking it.
+- **Loudness target for every SFX:** combat peak 0.65, RMS 0.08–0.16; KO peak 0.55, RMS 0.10–0.16; UI/pickup peak 0.45, RMS 0.05–0.10. No `tanh` drive above 1.2, no post-gain above 1.0.
+- **WAV normalization:** change `write_wav()` so it is not an unconditional 0.80 peak normalizer. Support explicit category peak and RMS targets, scale by the smaller required gain so neither target is exceeded, and clamp PCM samples without clipping. Music continues to use its own gain and must not inherit SFX normalization.
 - **Layer, don't sweep.** Every combat sound gets at least two layers: a transient (noise burst or click, <30 ms) plus a body (pitched thump/sweep with fast decay). UI sounds may stay simple but must not be bare sine: add a harmonic or a short noise tick.
 - **KO voices:** first choice is a real recorded grunt/moans set — record originals or use CC0/public-domain samples with provenance recorded in `ASSETS.md`. If synthesis is kept, cut drive and gain to hit the loudness target and shorten: 0.35–0.55s, WARLORD longest. A quieter, shorter formant sweep is acceptable; the current saturated blast is not.
 - **Sample rate:** generate at 44100 Hz if the pinned OpenBOR build plays it correctly (verify in game); otherwise keep 22050 Hz and say so. Do not silently ship a rate the engine resamples badly.
@@ -54,12 +56,12 @@ Root causes in code:
 
 ### P1 — Guard against regression
 
-- [ ] Extend `tools/smoke_check.py`: for every `data/sounds/*.wav`, fail if peak > 0.75 or RMS > 0.20 or duration > 1.0s, reporting file and measured values. Add a self-test fixture with an over-loud WAV that must be caught.
+- [ ] Extend `tools/smoke_check.py`: for every `data/sounds/*.wav`, measure duration, peak, and RMS from PCM samples. Fail if duration is > 1.0s or if a combat file has peak > 0.65 or RMS outside 0.08–0.16, a KO file has peak > 0.55 or RMS outside 0.10–0.16, or a UI/pickup file has peak > 0.45 or RMS outside 0.05–0.10. Report file, category, and measured values. Add self-test fixtures for over-peaked and over-dense WAVs.
 - [ ] `ASSETS.md`: record source/provenance for any recorded or CC0 sample (origin, licence, date). Procedural sounds stay listed as project-generated. SFX count must match disk (smoke check already enforces).
 
 ## Out of scope
 
-- Music (`remix.wav`, `night_drive.wav`) — separate judgement.
+- `remix.wav` is separate from the Stage 1 mix balance; `night_drive.wav` gain is part of this SFX mix fix.
 - Voice acting, dialogue, or per-attack vocalisations for KIRA.
 - Audio engine changes in OpenBOR beyond verifying sample-rate playback.
 

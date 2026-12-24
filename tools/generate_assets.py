@@ -264,9 +264,20 @@ def make_font() -> None:
     render_graded_font(DATA / "sprites" / "font4.png", 16, 2, chrome_grad)
 
 
-def write_wav(path: Path, samples: list[float]) -> None:
+def write_wav(
+    path: Path,
+    samples: list[float],
+    target_peak: float | None = None,
+    target_rms: float | None = None,
+) -> None:
     peak = max((abs(sample) for sample in samples), default=0.0)
-    gain = min(1.0, 0.8 / peak) if peak else 1.0
+    rms = math.sqrt(sum(sample * sample for sample in samples) / len(samples)) if samples else 0.0
+    gains: list[float] = []
+    if peak and target_peak is not None:
+        gains.append(target_peak / peak)
+    if rms and target_rms is not None:
+        gains.append(target_rms / rms)
+    gain = min(gains) if gains else (1.0 / peak if peak > 1.0 else 1.0)
     pcm = array.array(
         "h",
         (max(-32768, min(32767, round(sample * gain * 32767))) for sample in samples),
@@ -355,8 +366,8 @@ def make_music() -> None:
                     noise_hit(bstart + sub * beat / 4, 0.03, vol, 300 + bar_index * 16 + count * 4 + sub)
 
     music_path = DATA / "music" / "night_drive.wav"
-    # Keep Stage 1 BGM slightly softer than SFX so hits and KO groans cut through
-    bgm_gain = 0.65
+    # Keep Stage 1 BGM beneath combat SFX so hits and KO groans cut through
+    bgm_gain = 0.45
     samples = [s * bgm_gain for s in samples]
     write_wav(music_path, samples)
 
@@ -421,7 +432,7 @@ def make_music() -> None:
             for sub in range(4):
                 t_drum(bstart + sub * t_beat / 4, 0.03, 0.06 if sub % 2 == 0 else 0.035, 700 + bar_index * 16 + count * 4 + sub)
 
-    write_wav(DATA / "music" / "remix.wav", t_samples)
+    write_wav(DATA / "music" / "remix.wav", t_samples, 0.45)
 
 
 def make_sound_effects() -> None:
@@ -443,6 +454,8 @@ def make_sound_effects() -> None:
         "bike.wav": (0.38, 95, 165, 0.14),
     }
 
+    combat_effects = {"beat1.wav", "block.wav", "fall.wav", "jump.wav", "punch.wav"}
+    ui_effects = set(effects) - combat_effects
     for index, (filename, (duration, start_frequency, end_frequency, volume)) in enumerate(effects.items()):
         count = round(duration * SAMPLE_RATE)
         samples = [0.0] * count
@@ -457,7 +470,9 @@ def make_sound_effects() -> None:
             decay = (1.0 - progress) ** (2 if filename not in ("beep.wav", "beep2.wav") else 0.6)
             noise = rng.uniform(-1.0, 1.0) * (0.24 if filename in ("punch.wav", "fall.wav", "beat1.wav", "block.wav") else 0.015)
             samples[frame] = (math.sin(phase) + noise) * volume * attack * decay
-        write_wav(DATA / "sounds" / filename, samples)
+        target_peak = 0.65 if filename in combat_effects else 0.45
+        target_rms = 0.12 if filename in combat_effects else 0.08
+        write_wav(DATA / "sounds" / filename, samples, target_peak, target_rms)
 
     # Punchy 90s arcade hit impact (beat1.wav): crisp slap transient + mid-crack + sub-bass thud
     hit_dur = 0.18
@@ -474,7 +489,7 @@ def make_sound_effects() -> None:
         smack = math.sin(m_phase) * math.exp(-sec * 38.0) * 0.45
         crack = rng_hit.uniform(-1.0, 1.0) * math.exp(-sec * 42.0) * 0.65
         hit_samples[f] = thump + smack + crack
-    write_wav(DATA / "sounds" / "beat1.wav", hit_samples)
+    write_wav(DATA / "sounds" / "beat1.wav", hit_samples, 0.65, 0.12)
 
     # Each fighter gets a distinct, compressed formant sweep so the KO voices
     # stay prominent over the stage music without sharing the same pitch contour.
@@ -513,7 +528,7 @@ def make_sound_effects() -> None:
             envelope = attack * release
             # Gentle compression raises body/RMS while retaining a distinct rasp per fighter.
             samples[frame] = math.tanh((vocal * 0.86 + breath) * 2.2) * envelope * 1.7
-        write_wav(DATA / "sounds" / filename, samples)
+        write_wav(DATA / "sounds" / filename, samples, 0.55, 0.12)
 
 
 def draw_actor(

@@ -977,6 +977,57 @@ def patch_default_video_scale(source: Path) -> None:
             output_file.write(text)
 
 
+def patch_remove_sound_show_titles(source: Path) -> None:
+    engine = source / "engine" / "openbor.c"
+    with engine.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+    newline = "\r\n" if "\r\n" in text else "\n"
+
+    old_row = """        _menutext((selector == 4), col1, 2, Tr("Show Titles:"));
+        _menutext((selector == 4), col2, 2, (savedata.showtitles ? Tr("Yes") : Tr("No")));
+        _menutextm((selector == 5), 5, 0, Tr("Back"));""".replace("\n", newline)
+    new_row = """        _menutextm((selector == 4), 5, 0, Tr("Back"));""".replace("\n", newline)
+
+    if old_row in text:
+        text = text.replace(old_row, new_row, 1)
+    elif "_menutextm((selector == 4), 5, 0, Tr(" in text:
+        pass
+    else:
+        raise RuntimeError(f"Could not find the Sound Options Back row in {engine}")
+
+    old_bounds = """        if(selector < 0)
+        {
+            selector = 5;
+        }
+        if(selector > 5)
+        {
+            selector = 0;
+        }""".replace("\n", newline)
+    new_bounds = """        if(selector < 0)
+        {
+            selector = 4;
+        }
+        if(selector > 4)
+        {
+            selector = 0;
+        }""".replace("\n", newline)
+
+    if old_bounds in text:
+        text = text.replace(old_bounds, new_bounds, 1)
+
+    old_switch_case = """            case 4:
+                savedata.showtitles = !savedata.showtitles;
+                break;
+""".replace("\n", newline)
+    if old_switch_case in text:
+        text = text.replace(old_switch_case, "", 1)
+
+    if text != original:
+        with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
 def patch_center_press_start(source: Path) -> None:
     engine = source / "engine" / "openbor.c"
     with engine.open("r", encoding="utf-8", newline="") as input_file:
@@ -1024,6 +1075,7 @@ def main() -> None:
     patch_menu_text_macro(source)
     patch_center_press_start(source)
     patch_default_video_scale(source)
+    patch_remove_sound_show_titles(source)
     patch_openbor_pause_menu(source)
     patch_openbor_stage_complete(source)
     patch_openbor_high_score_entry(source)
