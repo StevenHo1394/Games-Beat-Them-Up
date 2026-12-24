@@ -1,0 +1,10 @@
+name FLASH
+type none
+shadow 0
+
+anim idle
+delay 3
+offset 22 22
+frame data/chars/flash/idle_0.png
+frame data/chars/flash/idle_1.png
+frame data/chars/flash/idle_2.png

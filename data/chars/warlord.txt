@@ -4,6 +4,7 @@ health 180
 speed 6
 aggression 2
 aimove chase
+diesound data/sounds/ko_groan.wav
 shadow 2
 
 anim spawn
@@ -38,6 +39,8 @@ offset 72 136
 attack1 0
 frame data/chars/warlord/attack1_0.png
 attack1 78 32 58 34 18 1 0 0 14 22
+hitflash FLASH
+hitfx data/sounds/beat1.wav
 sound data/sounds/punch.wav
 frame data/chars/warlord/attack1_1.png
 attack1 0
@@ -57,6 +60,8 @@ sound data/sounds/jump.wav
 frame data/chars/warlord/attack2_0.png
 delay 24
 attack1 76 26 62 42 22 1 0 0 18 24
+hitflash FLASH
+hitfx data/sounds/beat1.wav
 sound data/sounds/punch.wav
 frame data/chars/warlord/attack2_1.png
 delay 12
@@ -74,12 +79,15 @@ frame data/chars/warlord/pain_0.png
 frame data/chars/warlord/pain_1.png
 
 anim fall
-delay 11
+delay 7
 bbox 44 12 56 122 24
 offset 72 136
-frame data/chars/warlord/fall_0.png
+frame data/chars/warlord/pain_0.png
+delay 8
+frame data/chars/warlord/rise_0.png
+delay 14
 sound data/sounds/fall.wav
-frame data/chars/warlord/fall_1.png
+frame data/chars/warlord/fall_0.png
 
 anim rise
 delay 10
@@ -89,8 +97,19 @@ frame data/chars/warlord/rise_0.png
 frame data/chars/warlord/rise_1.png
 
 anim death
-delay 12
+delay 8
 bbox 0 0 0 0 0
 offset 72 136
-frame data/chars/warlord/death_0.png
+sound data/sounds/ko_groan.wav
+frame data/chars/warlord/pain_0.png
+delay 9
+frame data/chars/warlord/rise_0.png
+delay 14
+sound data/sounds/fall.wav
+frame data/chars/warlord/fall_0.png
+delay 7
+frame data/chars/warlord/death_1.png
+delay 6
+frame data/chars/warlord/fall_0.png
+delay 9
 frame data/chars/warlord/death_1.png

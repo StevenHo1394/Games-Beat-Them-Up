@@ -4,6 +4,7 @@ health 40
 speed 6
 aggression 1
 aimove chase
+diesound data/sounds/ko_groan.wav
 shadow 2
 
 anim spawn
@@ -38,6 +39,8 @@ offset 56 106
 attack1 0
 frame data/chars/enforcer/attack1_0.png
 attack1 60 28 46 26 8 0 0 0 8 18
+hitflash FLASH
+hitfx data/sounds/beat1.wav
 sound data/sounds/punch.wav
 frame data/chars/enforcer/attack1_1.png
 attack1 0
@@ -51,11 +54,15 @@ frame data/chars/enforcer/pain_0.png
 frame data/chars/enforcer/pain_1.png
 
 anim fall
-delay 10
+delay 6
 bbox 36 10 40 94 18
 offset 56 106
+frame data/chars/enforcer/pain_0.png
+delay 7
+frame data/chars/enforcer/rise_0.png
+delay 14
+sound data/sounds/fall.wav
 frame data/chars/enforcer/fall_0.png
-frame data/chars/enforcer/fall_1.png
 
 anim rise
 delay 9
@@ -65,8 +72,19 @@ frame data/chars/enforcer/rise_0.png
 frame data/chars/enforcer/rise_1.png
 
 anim death
-delay 10
+delay 7
 bbox 0 0 0 0 0
 offset 56 106
-frame data/chars/enforcer/death_0.png
+sound data/sounds/ko_groan.wav
+frame data/chars/enforcer/pain_0.png
+delay 8
+frame data/chars/enforcer/rise_0.png
+delay 12
+sound data/sounds/fall.wav
+frame data/chars/enforcer/fall_0.png
+delay 7
+frame data/chars/enforcer/death_1.png
+delay 6
+frame data/chars/enforcer/fall_0.png
+delay 8
 frame data/chars/enforcer/death_1.png

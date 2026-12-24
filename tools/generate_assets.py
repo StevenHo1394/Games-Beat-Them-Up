@@ -355,6 +355,9 @@ def make_music() -> None:
                     noise_hit(bstart + sub * beat / 4, 0.03, vol, 300 + bar_index * 16 + count * 4 + sub)
 
     music_path = DATA / "music" / "night_drive.wav"
+    # Keep Stage 1 BGM slightly softer than SFX so hits and KO groans cut through
+    bgm_gain = 0.65
+    samples = [s * bgm_gain for s in samples]
     write_wav(music_path, samples)
 
     # Energetic 144 BPM 90s arcade synth-rock title track for remix.wav
@@ -455,6 +458,47 @@ def make_sound_effects() -> None:
             noise = rng.uniform(-1.0, 1.0) * (0.24 if filename in ("punch.wav", "fall.wav", "beat1.wav", "block.wav") else 0.015)
             samples[frame] = (math.sin(phase) + noise) * volume * attack * decay
         write_wav(DATA / "sounds" / filename, samples)
+
+    # Punchy 90s arcade hit impact (beat1.wav): crisp slap transient + mid-crack + sub-bass thud
+    hit_dur = 0.18
+    hit_count = round(hit_dur * SAMPLE_RATE)
+    hit_samples = [0.0] * hit_count
+    rng_hit = random.Random(42)
+    h_phase = 0.0
+    m_phase = 0.0
+    for f in range(hit_count):
+        sec = f / SAMPLE_RATE
+        h_phase += 2 * math.pi * max(52.0, 220.0 - sec * 1300.0) / SAMPLE_RATE
+        m_phase += 2 * math.pi * max(180.0, 620.0 - sec * 3200.0) / SAMPLE_RATE
+        thump = math.sin(h_phase) * math.exp(-sec * 20.0) * 0.60
+        smack = math.sin(m_phase) * math.exp(-sec * 38.0) * 0.45
+        crack = rng_hit.uniform(-1.0, 1.0) * math.exp(-sec * 42.0) * 0.65
+        hit_samples[f] = thump + smack + crack
+    write_wav(DATA / "sounds" / "beat1.wav", hit_samples)
+
+    # Enemy KO death moan/groan (ko_groan.wav): loud, saturated vocal formant sweep ("Uuuuaaaah!")
+    groan_dur = 0.68
+    groan_count = round(groan_dur * SAMPLE_RATE)
+    groan_samples = [0.0] * groan_count
+    rng_g = random.Random(99)
+    g_phase = 0.0
+    for f in range(groan_count):
+        sec = f / SAMPLE_RATE
+        prog = sec / groan_dur
+        f0 = 220.0 - 125.0 * (prog ** 0.72) + 5.0 * math.sin(2 * math.pi * 6.5 * sec)
+        g_phase += 2 * math.pi * f0 / SAMPLE_RATE
+        vocal = (
+            0.40 * math.sin(g_phase)
+            + 0.55 * math.sin(g_phase * 2.0)
+            + 0.48 * math.sin(g_phase * 3.0)
+            + 0.30 * math.sin(g_phase * 4.0)
+            + 0.16 * math.sin(g_phase * 5.0)
+        )
+        breath = rng_g.uniform(-1.0, 1.0) * 0.16
+        env = min(1.0, sec * 32.0) * ((1.0 - prog) ** 0.9)
+        # Soft-clipping saturation boosts RMS loudness so it cuts clearly over BGM
+        groan_samples[f] = math.tanh((vocal + breath) * 2.8) * env
+    write_wav(DATA / "sounds" / "ko_groan.wav", groan_samples)
 
 
 def draw_actor(
@@ -982,6 +1026,41 @@ def make_city() -> None:
     build_street_panel("c").save(DATA / "bgs" / "street_panel_c.png")
 
 
+def make_flash() -> None:
+    # 3-frame 44x44 hollow-center arcade hit spark (sharp curved yellow/white spikes, open center)
+    white = (255, 255, 245, 255)
+    yellow = (255, 224, 56, 255)
+    amber = (224, 136, 24, 255)
+    outline = (36, 22, 18, 255)
+    for frame in range(3):
+        img = Image(44, 44)
+        cx, cy = 22, 22
+        inner_r = (6, 9, 13)[frame]
+        outer_r = (17, 20, 19)[frame]
+        num_spikes = 5
+        rot = 0.25 if frame == 1 else (0.45 if frame == 2 else 0.0)
+        for py in range(44):
+            for px in range(44):
+                dx, dy = px - cx, py - cy
+                dist = math.hypot(dx, dy)
+                if dist < inner_r - 2 or dist > outer_r + 1:
+                    continue
+                ang = math.atan2(dy, dx) + rot
+                # Starburst modulation: sharp concave arcs between 5 spikes
+                sector = abs(((ang / (2 * math.pi)) * num_spikes) % 1.0 - 0.5) * 2.0
+                tip_reach = inner_r + (outer_r - inner_r) * (sector ** 2.2)
+                ring_edge = inner_r + (outer_r - inner_r) * 0.22 * (1.0 - sector)
+                if ring_edge <= dist <= tip_reach:
+                    if dist > tip_reach - 2.2 and sector > 0.65:
+                        img.set_pixel(px, py, white)
+                    elif dist > tip_reach - 1.5 or dist < ring_edge + 1.2:
+                        img.set_pixel(px, py, amber)
+                    else:
+                        img.set_pixel(px, py, yellow)
+        img.add_outline(outline)
+        img.save(DATA / "chars" / "flash" / f"idle_{frame}.png")
+
+
 def make_exit() -> None:
     image = Image(64, 76)
     dark = (24, 22, 38, 255)
@@ -1124,6 +1203,7 @@ def main() -> None:
         "jacket": (195, 133, 59), "trim": (92, 197, 215),
         "pants": (49, 69, 98), "build": "wide", "detail": "visor",
     })
+    make_flash()
     make_exit()
     make_city()
     make_logo()

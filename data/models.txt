@@ -1,4 +1,5 @@
 load KIRA data/chars/kira.txt
+load FLASH data/chars/flash.txt
 know RUNNER data/chars/runner.txt
 know BRUISER data/chars/bruiser.txt
 know ENFORCER data/chars/enforcer.txt
