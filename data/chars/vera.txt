@@ -1,0 +1,165 @@
+name VERA
+type player
+health 115
+speed 6
+jumpheight 2.8
+jumpspeed 9.5
+shadow 2
+
+com a2 freespecial
+
+anim spawn
+delay 8
+bbox 38 14 36 88 18
+offset 56 106
+frame data/chars/vera/spawn_0.png
+
+anim idle
+loop 1
+delay 12
+bbox 38 14 36 88 18
+offset 56 106
+frame data/chars/vera/idle_0.png
+frame data/chars/vera/idle_1.png
+frame data/chars/vera/idle_2.png
+frame data/chars/vera/idle_3.png
+
+anim walk
+loop 1
+delay 7
+bbox 38 14 36 88 18
+offset 56 106
+frame data/chars/vera/walk_0.png
+frame data/chars/vera/walk_1.png
+frame data/chars/vera/walk_2.png
+frame data/chars/vera/walk_3.png
+
+anim attack1
+delay 5
+bbox 38 14 36 88 18
+offset 56 106
+attack1 0
+frame data/chars/vera/attack1_0.png
+delay 6
+attack1 62 32 42 22 13 0 0 0 9 18
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/vera/attack1_1.png
+delay 5
+attack1 0
+frame data/chars/vera/attack1_2.png
+
+anim attack2
+delay 5
+bbox 38 14 36 88 18
+offset 56 106
+attack1 0
+frame data/chars/vera/attack2_0.png
+delay 7
+attack1 62 30 44 24 15 0 0 0 11 18
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/vera/attack2_1.png
+delay 5
+attack1 0
+frame data/chars/vera/attack2_2.png
+
+anim attack3
+delay 5
+bbox 38 14 36 88 18
+offset 56 106
+attack1 0
+frame data/chars/vera/attack3_0.png
+delay 8
+attack1 62 18 46 38 20 1 0 0 14 20
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/vera/attack3_1.png
+delay 6
+attack1 0
+frame data/chars/vera/attack3_2.png
+
+anim freespecial
+delay 4
+bbox 38 14 36 88 18
+offset 56 106
+attack1 0
+frame data/chars/vera/kick_0.png
+delay 7
+attack1 62 24 46 30 17 1 0 0 12 18
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/vera/kick_1.png
+delay 6
+attack1 0
+frame data/chars/vera/kick_2.png
+
+anim jump
+delay 8
+bbox 38 14 36 88 18
+offset 56 106
+sound data/sounds/jump.wav
+frame data/chars/vera/jump_0.png
+frame data/chars/vera/jump_1.png
+
+anim jumpattack
+delay 4
+bbox 38 14 36 88 18
+offset 56 106
+attack1 0
+frame data/chars/vera/jumpattack_0.png
+delay 7
+attack1 62 26 44 28 14 0 0 0 10 18
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/vera/jumpattack_1.png
+delay 6
+attack1 0
+frame data/chars/vera/jumpattack_2.png
+
+anim pain
+delay 8
+bbox 38 14 36 88 18
+offset 56 106
+frame data/chars/vera/pain_0.png
+frame data/chars/vera/pain_1.png
+
+anim fall
+delay 6
+bbox 38 14 36 88 18
+offset 56 106
+frame data/chars/vera/pain_0.png
+delay 7
+frame data/chars/vera/rise_0.png
+delay 14
+sound data/sounds/fall.wav
+frame data/chars/vera/fall_0.png
+
+anim rise
+delay 9
+bbox 38 14 36 88 18
+offset 56 106
+frame data/chars/vera/rise_0.png
+frame data/chars/vera/rise_1.png
+
+anim death
+delay 7
+bbox 0 0 0 0 0
+offset 56 106
+frame data/chars/vera/pain_0.png
+delay 8
+frame data/chars/vera/rise_0.png
+delay 12
+sound data/sounds/fall.wav
+frame data/chars/vera/fall_0.png
+delay 7
+frame data/chars/vera/death_1.png
+delay 6
+frame data/chars/vera/fall_0.png
+delay 8
+frame data/chars/vera/death_1.png

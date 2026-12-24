@@ -154,12 +154,20 @@ def _check_models(root: Path, findings: list[Finding]) -> None:
     character_files = sorted((root / "data" / "chars").glob("*.txt"))
     for character_file in character_files:
         relative = _relative(root, character_file)
+        char_name = None
+        char_type = None
         for line_number, raw in enumerate(
             character_file.read_text(encoding="utf-8").splitlines(), start=1
         ):
             tokens = raw.split()
             if len(tokens) >= 2 and tokens[0].lower() == "hitflash":
                 hitflashes.add(tokens[1])
+            elif len(tokens) >= 2 and tokens[0].lower() == "name":
+                char_name = tokens[1]
+            elif len(tokens) >= 2 and tokens[0].lower() == "type":
+                char_type = tokens[1].lower()
+        if char_type == "player" and char_name:
+            players.add(char_name)
 
     level_files = sorted((root / "data" / "levels").glob("*.txt"))
     for level_file in level_files:
