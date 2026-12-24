@@ -1,4 +1,4 @@
-name VIC
+name KIRA
 type player
 health 100
 speed 7
@@ -33,50 +33,58 @@ frame data/chars/hero/walk_2.png
 frame data/chars/hero/walk_3.png
 
 anim attack1
-delay 6
+delay 4
 bbox 38 14 36 88 18
 offset 56 106
 attack1 0
 frame data/chars/hero/attack1_0.png
+delay 6
 attack1 62 32 42 22 11 0 0 0 8 18
 sound data/sounds/punch.wav
 frame data/chars/hero/attack1_1.png
+delay 5
 attack1 0
 frame data/chars/hero/attack1_2.png
 
 anim attack2
-delay 6
+delay 4
 bbox 38 14 36 88 18
 offset 56 106
 attack1 0
 frame data/chars/hero/attack2_0.png
+delay 6
 attack1 62 30 42 24 13 0 0 0 9 18
 sound data/sounds/punch.wav
 frame data/chars/hero/attack2_1.png
+delay 5
 attack1 0
 frame data/chars/hero/attack2_2.png
 
 anim attack3
-delay 7
+delay 5
 bbox 38 14 36 88 18
 offset 56 106
 attack1 0
 frame data/chars/hero/attack3_0.png
+delay 7
 attack1 62 24 46 30 16 1 0 0 12 20
 sound data/sounds/punch.wav
 frame data/chars/hero/attack3_1.png
+delay 6
 attack1 0
 frame data/chars/hero/attack3_2.png
 
 anim freespecial
-delay 6
+delay 4
 bbox 38 14 36 88 18
 offset 56 106
 attack1 0
 frame data/chars/hero/kick_0.png
+delay 7
 attack1 62 24 46 30 14 1 0 0 10 18
 sound data/sounds/punch.wav
 frame data/chars/hero/kick_1.png
+delay 6
 attack1 0
 frame data/chars/hero/kick_2.png
 
@@ -89,14 +97,16 @@ frame data/chars/hero/jump_0.png
 frame data/chars/hero/jump_1.png
 
 anim jumpattack
-delay 7
+delay 4
 bbox 38 14 36 88 18
 offset 56 106
 attack1 0
 frame data/chars/hero/jumpattack_0.png
+delay 7
 attack1 62 26 44 28 12 0 0 0 8 18
 sound data/sounds/punch.wav
 frame data/chars/hero/jumpattack_1.png
+delay 6
 attack1 0
 frame data/chars/hero/jumpattack_2.png
 

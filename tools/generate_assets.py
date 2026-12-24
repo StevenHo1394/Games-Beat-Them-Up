@@ -791,142 +791,190 @@ def make_city() -> None:
             sky.rect(x, 221, 19, 2, (55, 59, 73, 255))
         sky.save(bg_path)
 
-    # Three street-level panel variants with transparent upper sky so the skyline shows through.
+    # Three detailed 16-bit street-level panel variants with transparent upper sky.
     def build_street_panel(variant: str) -> Image:
         panel = Image(320, 244)
-        trim_dark = (18, 20, 34, 255)
-        brick_a = (56, 39, 52, 255)
-        brick_b = (44, 34, 48, 255)
-        brick_hi = (78, 54, 68, 255)
-        mortar = (32, 25, 38, 255)
-        metal = (62, 70, 92, 255)
-        metal_hi = (98, 108, 134, 255)
+        trim_dark = (16, 18, 30, 255)
+        brick_a = (58, 38, 52, 255)
+        brick_b = (44, 34, 49, 255)
+        brick_hi = (84, 55, 70, 255)
+        brick_lo = (39, 26, 38, 255)
+        mortar = (28, 21, 34, 255)
+        metal = (58, 66, 88, 255)
+        metal_hi = (102, 114, 142, 255)
+        metal_lo = (36, 42, 58, 255)
         neon_cyan = (66, 224, 236, 255)
         neon_pink = (232, 76, 148, 255)
         neon_amber = (255, 198, 92, 255)
         win_warm = (242, 188, 104, 255)
-        win_cool = (52, 128, 158, 255)
+        win_warm_hi = (255, 228, 162, 255)
+        win_cool = (48, 126, 158, 255)
 
         def draw_brick_wall(x0: int, y0: int, w: int, h: int, base: tuple[int, int, int, int]) -> None:
             panel.rect(x0, y0, w, h, trim_dark)
             panel.rect(x0 + 1, y0 + 2, w - 2, h - 2, base)
-            panel.rect(x0, y0, w, 3, metal_hi)
-            panel.rect(x0, y0 + 3, w, 2, metal)
-            for by in range(y0 + 8, y0 + h - 2, 7):
+            # Cornice ledge with 3-tone bevel & under-shadow
+            panel.rect(x0, y0, w, 2, metal_hi)
+            panel.rect(x0, y0 + 2, w, 2, metal)
+            panel.rect(x0, y0 + 4, w, 2, trim_dark)
+            for by in range(y0 + 9, y0 + h - 2, 7):
                 panel.rect(x0 + 2, by, w - 4, 1, mortar)
                 offset = 6 if ((by // 7) % 2) else 0
                 for bx in range(x0 + 4 + offset, x0 + w - 4, 12):
                     panel.rect(bx, by - 6, 1, 6, mortar)
                     if (bx + by) % 5 == 0:
-                        panel.rect(bx + 2, by - 5, 6, 3, brick_hi)
+                        panel.rect(bx + 2, by - 5, 7, 3, brick_hi)
+                    elif (bx + by) % 7 == 0:
+                        panel.rect(bx + 2, by - 5, 6, 3, brick_lo)
+            # Ground-edge damp grime
+            panel.rect(x0 + 1, y0 + h - 4, w - 2, 4, brick_lo)
 
         if variant == "a":
-            # Left: ARCADE storefront; Right: brick apartment/alley entrance
-            draw_brick_wall(0, 84, 196, 70, brick_a)
-            draw_brick_wall(196, 92, 124, 62, brick_b)
-            # Neon ARCADE sign
-            panel.rect(24, 93, 92, 17, trim_dark)
-            panel.rect(26, 95, 88, 13, (28, 24, 48, 255))
-            panel.rect(26, 95, 88, 1, neon_pink)
-            panel.rect(26, 107, 88, 1, neon_pink)
-            panel.pixel_text("ARCADE", 34, 98, neon_cyan, 1)
-            # Glowing display window + doorway
-            panel.rect(18, 116, 76, 34, trim_dark)
-            panel.rect(21, 119, 70, 28, (24, 44, 68, 255))
-            panel.rect(26, 126, 16, 20, win_cool)
-            panel.rect(48, 124, 16, 22, (74, 54, 102, 255))
-            panel.rect(28, 129, 12, 6, neon_amber)
-            panel.rect(108, 115, 34, 39, trim_dark)
-            panel.rect(111, 118, 28, 36, (36, 42, 62, 255))
-            panel.rect(115, 122, 20, 14, win_warm)
-            # Alley shutter on right building
-            panel.rect(214, 112, 64, 42, trim_dark)
-            for sy in range(115, 152, 5):
-                panel.rect(217, sy, 58, 3, metal)
-                panel.rect(217, sy, 58, 1, metal_hi)
-            # Streetlamp post
-            panel.rect(294, 68, 4, 86, metal_hi)
-            panel.rect(288, 66, 16, 5, trim_dark)
-            panel.rect(290, 70, 12, 4, neon_amber)
+            # Left: ARCADE storefront with glowing cabinets inside; Right: shuttered garage & streetlamp
+            draw_brick_wall(0, 78, 196, 76, brick_a)
+            draw_brick_wall(196, 88, 124, 66, brick_b)
+            # Neon ARCADE marquee with double frame + glow
+            panel.rect(20, 87, 100, 20, trim_dark)
+            panel.rect(22, 89, 96, 16, (24, 20, 44, 255))
+            panel.rect(22, 89, 96, 1, neon_pink)
+            panel.rect(22, 104, 96, 1, neon_pink)
+            panel.rect(22, 89, 1, 16, neon_pink)
+            panel.rect(117, 89, 1, 16, neon_pink)
+            panel.pixel_text("ARCADE", 34, 94, neon_cyan, 1)
+            # Display window showing 2 arcade cabinets + CRT screens
+            panel.rect(16, 112, 84, 38, trim_dark)
+            panel.rect(19, 115, 78, 32, (20, 32, 52, 255))
+            for cx, crt_c in ((26, neon_cyan), (60, neon_pink)):
+                panel.rect(cx, 122, 18, 25, (36, 42, 66, 255))
+                panel.rect(cx + 2, 124, 14, 4, crt_c)
+                panel.rect(cx + 3, 130, 12, 8, win_cool)
+                panel.rect(cx + 1, 139, 16, 2, metal_hi)
+            # Glass reflection streaks
+            panel.rect(22, 117, 10, 2, (92, 152, 182, 255))
+            panel.rect(82, 117, 10, 2, (92, 152, 182, 255))
+            # Entrance door + OPEN neon sign
+            panel.rect(108, 111, 38, 43, trim_dark)
+            panel.rect(111, 114, 32, 40, (34, 38, 56, 255))
+            panel.rect(114, 117, 26, 16, win_warm)
+            panel.rect(116, 119, 22, 4, win_warm_hi)
+            panel.pixel_text("OPEN", 116, 125, neon_pink, 1)
+            panel.rect(138, 136, 3, 5, neon_amber)
+            # Wall poster + pipe on brick wall
+            panel.rect(158, 116, 20, 26, trim_dark)
+            panel.rect(160, 118, 16, 22, (162, 64, 88, 255))
+            panel.rect(162, 121, 12, 6, neon_amber)
+            panel.rect(192, 82, 3, 72, metal_lo)
+            # Shuttered garage on right building
+            panel.rect(210, 108, 70, 46, trim_dark)
+            for sy in range(111, 152, 5):
+                panel.rect(213, sy, 64, 3, metal)
+                panel.rect(213, sy, 64, 1, metal_hi)
+            # Streetlamp post + warm glow
+            panel.rect(294, 62, 4, 92, metal_hi)
+            panel.rect(293, 146, 6, 8, metal_lo)
+            panel.rect(287, 60, 18, 6, trim_dark)
+            panel.rect(289, 64, 14, 5, neon_amber)
+            panel.rect(291, 65, 10, 2, win_warm_hi)
         elif variant == "b":
-            # Left: 24H DINER with striped awning; Right: corner shop
-            draw_brick_wall(0, 88, 214, 66, brick_b)
-            draw_brick_wall(214, 82, 106, 72, brick_a)
-            # Striped awning
+            # Left: 24H DINER with 3D striped awning & booth silhouettes; Right: corner shop + AC
+            draw_brick_wall(0, 82, 214, 72, brick_b)
+            draw_brick_wall(214, 76, 106, 78, brick_a)
+            # 3D striped awning with valance shadow
             for ax in range(12, 180, 12):
-                stripe_c = (182, 54, 72, 255) if ((ax // 12) % 2 == 0) else (228, 216, 198, 255)
-                panel.rect(ax, 108, 12, 10, stripe_c)
-            panel.rect(12, 118, 168, 2, trim_dark)
+                stripe_c = (186, 52, 72, 255) if ((ax // 12) % 2 == 0) else (232, 220, 200, 255)
+                stripe_lo = (132, 34, 52, 255) if ((ax // 12) % 2 == 0) else (178, 166, 148, 255)
+                panel.rect(ax, 104, 12, 9, stripe_c)
+                panel.rect(ax, 113, 12, 4, stripe_lo)
+            panel.rect(12, 117, 168, 3, trim_dark)
             # 24H neon sign
-            panel.rect(18, 91, 50, 15, trim_dark)
-            panel.rect(20, 93, 46, 11, (38, 22, 36, 255))
-            panel.pixel_text("24H", 26, 95, neon_amber, 1)
-            # Warm diner windows
-            for wx in (22, 74, 126):
-                panel.rect(wx, 123, 42, 24, trim_dark)
-                panel.rect(wx + 2, 125, 38, 20, win_warm)
-                panel.rect(wx + 4, 127, 34, 4, (255, 226, 158, 255))
-            # Right shop windows & AC unit
-            panel.rect(232, 95, 22, 14, metal_hi)
-            panel.rect(235, 98, 16, 8, metal)
-            panel.rect(228, 118, 72, 36, trim_dark)
-            panel.rect(231, 121, 66, 33, (28, 34, 52, 255))
-            panel.rect(236, 125, 26, 16, win_cool)
-            panel.rect(268, 125, 24, 28, (46, 52, 74, 255))
+            panel.rect(16, 87, 94, 15, trim_dark)
+            panel.rect(18, 89, 90, 11, (38, 22, 36, 255))
+            panel.pixel_text("24H DINER", 24, 91, neon_amber, 1)
+            # Warm diner windows with booth silhouettes
+            for wx in (20, 74, 128):
+                panel.rect(wx, 121, 44, 26, trim_dark)
+                panel.rect(wx + 2, 123, 40, 22, win_warm)
+                panel.rect(wx + 4, 125, 36, 4, win_warm_hi)
+                panel.rect(wx + 6, 136, 10, 9, (124, 72, 48, 255))
+                panel.rect(wx + 28, 136, 10, 9, (124, 72, 48, 255))
+                panel.rect(wx + 16, 139, 12, 6, (94, 54, 42, 255))
+            # Right corner shop + rooftop AC unit + vent pipe
+            panel.rect(228, 88, 26, 16, trim_dark)
+            panel.rect(230, 90, 22, 12, metal_hi)
+            panel.rect(233, 93, 10, 7, metal_lo)
+            panel.rect(256, 94, 18, 3, metal)
+            panel.rect(224, 114, 78, 40, trim_dark)
+            panel.rect(227, 117, 72, 37, (28, 34, 52, 255))
+            panel.rect(232, 121, 28, 18, win_cool)
+            panel.rect(234, 123, 24, 3, neon_cyan)
+            panel.rect(266, 121, 26, 33, (44, 50, 72, 255))
+            panel.rect(269, 124, 20, 14, win_warm)
             # Fire hydrant on sidewalk edge
-            panel.rect(194, 142, 10, 14, trim_dark)
-            panel.rect(196, 144, 6, 10, (198, 52, 62, 255))
-            panel.rect(194, 146, 10, 3, (226, 76, 86, 255))
+            panel.rect(194, 140, 10, 15, trim_dark)
+            panel.rect(196, 142, 6, 11, (202, 52, 64, 255))
+            panel.rect(193, 145, 12, 3, (230, 82, 92, 255))
+            panel.rect(197, 139, 4, 3, metal_hi)
         else:
-            # Variant c: METRO shuttered warehouse + chain-link alley gap
-            draw_brick_wall(0, 86, 142, 68, brick_a)
-            # Open alley gap (x=142..196) showing skyline behind a low fence
-            panel.rect(142, 134, 54, 20, trim_dark)
-            for fx in range(144, 196, 6):
-                panel.rect(fx, 136, 2, 16, metal)
-            panel.rect(142, 134, 54, 2, metal_hi)
-            draw_brick_wall(196, 84, 124, 70, brick_b)
+            # Variant c: METRO club/warehouse + chain-link alley fence & overflowing dumpster
+            draw_brick_wall(0, 80, 142, 74, brick_a)
+            # Open alley gap (x=142..196) showing skyline behind chain-link fence
+            panel.rect(142, 128, 54, 26, trim_dark)
+            panel.rect(142, 128, 54, 2, metal_hi)
+            for fx in range(145, 195, 6):
+                panel.rect(fx, 130, 1, 24, metal)
+                panel.rect(fx + 3, 134, 1, 18, metal_lo)
+            draw_brick_wall(196, 78, 124, 76, brick_b)
             # METRO neon sign
-            panel.rect(210, 92, 74, 16, trim_dark)
-            panel.rect(212, 94, 70, 12, (20, 32, 48, 255))
-            panel.pixel_text("METRO", 218, 97, neon_cyan, 1)
+            panel.rect(208, 87, 80, 17, trim_dark)
+            panel.rect(210, 89, 76, 13, (20, 32, 48, 255))
+            panel.rect(210, 89, 76, 1, neon_cyan)
+            panel.rect(210, 101, 76, 1, neon_cyan)
+            panel.pixel_text("METRO", 222, 92, neon_cyan, 1)
             # Roll-up shutters on both buildings
-            for sx, sw in ((16, 82), (212, 86)):
-                panel.rect(sx, 114, sw, 40, trim_dark)
-                for sy in range(117, 152, 5):
+            for sx, sw in ((16, 86), (212, 88)):
+                panel.rect(sx, 110, sw, 44, trim_dark)
+                for sy in range(113, 152, 5):
                     panel.rect(sx + 3, sy, sw - 6, 3, metal)
                     panel.rect(sx + 3, sy, sw - 6, 1, metal_hi)
-            # Trash bin by the fence
-            panel.rect(152, 139, 18, 16, trim_dark)
-            panel.rect(154, 141, 14, 12, (58, 78, 72, 255))
-            panel.rect(152, 139, 18, 3, metal_hi)
+            # Graffiti / flyer poster on left wall
+            panel.rect(112, 118, 20, 22, trim_dark)
+            panel.rect(114, 120, 16, 18, (64, 98, 134, 255))
+            panel.rect(116, 123, 12, 4, neon_pink)
+            # Dumpster by the alley fence
+            panel.rect(150, 135, 34, 19, trim_dark)
+            panel.rect(152, 138, 30, 15, (52, 82, 74, 255))
+            panel.rect(150, 134, 34, 4, metal_hi)
+            panel.rect(155, 141, 24, 2, (36, 58, 52, 255))
 
-        # Sidewalk (y=154..173) with curb highlight and slab joints
+        # Sidewalk (y=154..173) with curb highlight, bevel, and slab joints
         panel.rect(0, 154, 320, 20, (54, 59, 78, 255))
-        panel.rect(0, 154, 320, 2, (96, 104, 124, 255))
-        panel.rect(0, 170, 320, 4, (82, 88, 106, 255))
-        panel.rect(0, 173, 320, 2, (20, 22, 34, 255))
+        panel.rect(0, 154, 320, 2, (98, 106, 128, 255))
+        panel.rect(0, 169, 320, 4, (82, 88, 106, 255))
+        panel.rect(0, 173, 320, 2, (18, 20, 32, 255))
         for sx in range(0, 320, 40):
-            panel.rect(sx, 155, 1, 18, (38, 42, 58, 255))
+            panel.rect(sx, 155, 1, 18, (36, 40, 56, 255))
+            panel.rect(sx + 1, 156, 1, 13, (68, 74, 96, 255))
 
-        # Asphalt road (y=174..243)
-        panel.rect(0, 175, 320, 69, (26, 29, 42, 255))
-        panel.rect(0, 175, 320, 3, (18, 20, 30, 255))
-        # Subtle asphalt texture & lane dividers
+        # Asphalt road (y=174..243) with texture, lane dividers, and neon puddle sheen
+        panel.rect(0, 175, 320, 69, (24, 27, 40, 255))
+        panel.rect(0, 175, 320, 3, (16, 18, 28, 255))
         for gx in range(6, 320, 29):
             panel.rect(gx, 188 + (gx % 7), 3, 1, (36, 40, 56, 255))
             panel.rect((gx + 14) % 316, 218 + (gx % 5), 4, 1, (36, 40, 56, 255))
         for dx in range(10, 320, 48):
-            panel.rect(dx, 206, 22, 3, (96, 92, 68, 255))
-        if variant == "b":
-            # Storm drain by curb
+            panel.rect(dx, 206, 22, 3, (108, 102, 74, 255))
+        if variant == "a":
+            panel.ellipse(42, 186, 32, 6, (34, 52, 76, 255))
+            panel.rect(48, 188, 18, 1, (66, 168, 198, 255))
+        elif variant == "b":
             panel.rect(108, 176, 24, 6, trim_dark)
             for gx in range(111, 130, 4):
-                panel.rect(gx, 177, 2, 4, metal)
+                panel.rect(gx, 177, 2, 4, metal_hi)
+            panel.ellipse(210, 220, 28, 6, (56, 34, 54, 255))
+            panel.rect(216, 222, 14, 1, (186, 72, 128, 255))
         elif variant == "c":
-            # Manhole cover
             panel.ellipse(156, 194, 26, 10, (42, 46, 62, 255))
-            panel.ellipse(160, 196, 18, 6, (58, 63, 82, 255))
+            panel.ellipse(160, 196, 18, 6, (62, 68, 88, 255))
         return panel
 
     build_street_panel("a").save(DATA / "bgs" / "street_panel.png")

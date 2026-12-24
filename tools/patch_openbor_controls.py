@@ -744,7 +744,7 @@ def patch_openbor_high_score_entry(source: Path) -> None:
             {
                 static const char charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_ ";
                 int charset_len = (int)(sizeof(charset) - 1);
-                char entry[9] = "VIC     ";
+                char entry[9] = "KIRA    ";
                 int pos = 0;
                 int blink = 0;
                 int name_done = 0;
@@ -848,7 +848,7 @@ def patch_openbor_high_score_entry(source: Path) -> None:
                 }
                 if(entry[0] == '\\0')
                 {
-                    strcpy(entry, "VIC");
+                    strcpy(entry, "KIRA");
                 }
                 strncpy(savescore.hscoren[new_rank], entry, MAX_NAME_LEN - 1);
                 savescore.hscoren[new_rank][MAX_NAME_LEN - 1] = '\\0';

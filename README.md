@@ -1,33 +1,36 @@
 # Metro Vice '94 — playable baseline
 
-This is a native Windows OpenBOR game module, not a browser game. The OpenBOR executable starts with its normal title menu; start the one-player Street game to enter the stage.
+This is a native Windows OpenBOR game module, not a browser game. The OpenBOR executable starts at a 960×720 (3×) window with its title menu; start the one-player Street game to enter Stage 1 (**Night Run**) as **Kira**.
 
 ## Source code
 
 The game's editable source is in this folder:
 
-- `data\levels\` and `data\chars\`: OpenBOR stage and character definitions.
-- `tools\generate_assets.py`: original pixel art, menu font, synthesized background music, and sound effects.
-- `tools\patch_openbor_controls.py`: applies the default keyboard mapping and pause-menu behavior to the OpenBOR checkout and existing settings.
+- `data\levels\` and `data\chars\`: OpenBOR stage and character definitions (`kira.txt`, `runner.txt`, `bruiser.txt`, `enforcer.txt`, `warlord.txt`).
+- `tools\generate_assets.py`: synthesizes the 3D colour-graded fonts (`font*.png`), 144 BPM title music (`remix.wav`), 138 BPM Stage 1 BGM (`night_drive.wav`), sound effects, and 16-bit street panels (`street_panel*.png`), while preserving custom/generated sprite sheets and backdrops.
+- `tools\patch_openbor_controls.py`: patches the pinned OpenBOR source for default keyboard controls (including arrow keys), 960×720 default window scale, pause menu, blurred centered Stage Complete tally, Hall of Fame high-score name entry, and removal of the unused `Load Game` menu item.
 - `tools\build-dev.bat` and `tools\run-dev.bat`: build and launch scripts.
+- `ASSETS.md`: asset provenance register covering all sprites, backgrounds, fonts, music, and sound effects.
 
 The OpenBOR engine source is fetched by `build-dev.bat` into the ignored `vendor\openbor\` directory at the exact pinned commit. An `OPENBOR_SOURCE` override is available for an existing clean checkout of that same commit.
 
-This folder's `.gitignore` excludes generated engine/build files, the vendored engine checkout, the packaged PAK, local evidence, and save/log/screenshot data. The source definitions and asset generator remain in the project.
+This folder's `.gitignore` excludes generated engine/build files, the vendored engine checkout, the packaged PAK, local evidence, and save/log/screenshot data.
 
 ## Play
 
-Double-click `tools\run-dev.bat` or run it from this folder. At the title prompt, press Enter or P; then choose **Start Game** with W/S and confirm with Enter or P. The default keyboard controls are:
+Double-click `tools\run-dev.bat` or run it from this folder. At the **PRESS START** prompt, press `Enter` or `P`; then choose **Start Game** with `W`/`S` or the **Up/Down Arrow keys**, and confirm with `Enter` or `P`.
 
-- W/A/S/D: move up/left/down/right; W/S also choose menu items
-- P: punch; press repeatedly for the three-hit combo
-- K: kick; high-impact roundhouse kick
-- J: jump; jump and press P for a jump attack
-- Enter: confirm menu choices and pause
-- Escape: pause during a stage; press Escape again to resume
-- Alt+F4: close the game
+Default keyboard controls:
 
-Menus render selected text in the normal light font and use a flashing yellow outline instead of black text. During a stage, Escape opens the pause menu with **Resume**, **Restart Stage**, **Quit to Title**, and **Exit Game**. W/S changes the selection, and Enter or P confirms. The stage ends automatically after clearing the final street wave. The OpenBOR menu lets you configure a controller if one is connected.
+- `W`/`A`/`S`/`D` or **Arrow Keys**: move up/left/down/right and navigate menus
+- `P`: punch; press repeatedly for the three-hit combo (`attack1` → `attack2` → `attack3`)
+- `K`: high-impact roundhouse kick (`anim freespecial`)
+- `J`: jump; jump and press `P` for a jump attack
+- `Enter`: confirm menu choices and pause
+- `Escape`: pause during a stage; press `Escape` again to resume
+- `Alt+F4`: close the game
+
+Menus render selected text with a flashing yellow outline. During a stage, `Escape` opens the pause menu with **Resume**, **Restart Stage**, **Quit to Title**, and **Exit Game**. A 99-second countdown timer (`settime 99`) runs during the stage; clearing all waves including the **WARLORD** boss wave transitions directly to the blurred, center-aligned **Stage Complete** score tally and **Hall of Fame** name entry (if Top 10) before returning to the title screen.
 
 ## Build and run
 
@@ -49,8 +52,10 @@ For the Windows toolchain, the script builds from a disposable shared clone unde
 
 The baseline toolchain recorded for this build is MSYS2 UCRT64 GCC 16.2.0, CMake 4.5.2, Ninja 1.13.2, MSYS2 Git 2.56.1 (`%MSYS2_ROOT%\usr\bin\git.exe`), and Python 3.14.7. The build script prints the versions it uses on each run.
 
-Character, stage, font, music, and sound effects are generated locally by `tools\generate_assets.py`; no third-party game art, music, or sound is included. The title menu has a looping background track, and the stage has its own loop. OpenBOR's BSD-3-Clause engine license notice is distributed as `OpenBOR\LICENSE.OpenBOR.txt`.
+OpenBOR's BSD-3-Clause engine license notice is distributed as `OpenBOR\LICENSE.OpenBOR.txt`.
 
 ## Known limits
 
-This is a first playable prototype: no controller has been verified, and the generated pixel art and synthesized audio are intentionally rough. Steamworks, final packaging, remapping, and Steam Deck support are out of scope.
+- One playable stage (`NIGHT_RUN`) with 5 waves including the `WARLORD` boss.
+- No controller has been verified yet (keyboard defaults are tested; OpenBOR's built-in input menu can map a controller).
+- In-game key remapping UI polish, co-op, Stage 2+, Steamworks, and direct-launch standalone packaging are not implemented yet.

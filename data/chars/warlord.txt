@@ -44,16 +44,26 @@ attack1 0
 frame data/chars/warlord/attack1_2.png
 
 anim attack2
-range 0 105
-delay 9
+range 0 115
+delay 10
 bbox 44 12 56 122 24
 offset 72 136
+jumpframe 1 2.4 1.6 0
+landframe 3
 attack1 0
+frame data/chars/warlord/rise_0.png
+delay 12
+sound data/sounds/jump.wav
 frame data/chars/warlord/attack2_0.png
+delay 24
 attack1 76 26 62 42 22 1 0 0 18 24
 sound data/sounds/punch.wav
 frame data/chars/warlord/attack2_1.png
+delay 12
 attack1 0
+sound data/sounds/fall.wav
+frame data/chars/warlord/rise_0.png
+delay 8
 frame data/chars/warlord/attack2_2.png
 
 anim pain
