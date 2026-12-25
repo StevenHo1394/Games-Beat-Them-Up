@@ -434,6 +434,127 @@ def make_music() -> None:
 
     write_wav(DATA / "music" / "remix.wav", t_samples, 0.45)
 
+    # Modern energetic 146 BPM peak-time techno Stage 2 BGM (sky_assault.wav)
+    # Key of F# minor with sidechain-pumped rolling bass, 909 drums, and 16th-note arp
+    s2_bpm = 146
+    s2_beat = 60 / s2_bpm
+    s2_bars = 16
+    s2_len = round(s2_beat * 4 * s2_bars * SAMPLE_RATE)
+    s2_drums = [0.0] * s2_len
+    s2_synths = [0.0] * s2_len
+    s2_duck = [1.0] * s2_len
+    s2_roots = (42, 38, 40, 37, 42, 45, 47, 49)  # F#2, D2, E2, C#2, F#2, A2, B2, C#3
+    s2_arp = (0, 7, 12, 15, 19, 15, 12, 7)
+    s2_lead = (12, 12, 15, 14, 12, 10, 12, 19)
+
+    def s2_kick(start: float) -> None:
+        begin = round(start * SAMPLE_RATE)
+        dur = 0.22
+        length = min(round(dur * SAMPLE_RATE), s2_len - begin)
+        phase = 0.0
+        for frame in range(max(0, length)):
+            sec = frame / SAMPLE_RATE
+            freq = 44.0 + 130.0 * math.exp(-sec * 36.0)
+            phase += 2.0 * math.pi * freq / SAMPLE_RATE
+            click = math.exp(-sec * 160.0) * 0.35
+            body = math.sin(phase) * math.exp(-sec * 11.5)
+            s2_drums[begin + frame] += (body * 0.62 + click)
+            # Sidechain ducking envelope on synths
+            duck_val = 0.22 + 0.78 * (1.0 - math.exp(-sec * 18.0))
+            if duck_val < s2_duck[begin + frame]:
+                s2_duck[begin + frame] = duck_val
+
+    def s2_hat_clap(start: float, duration: float, vol: float, seed: int, tone_hz: float = 0.0) -> None:
+        begin = round(start * SAMPLE_RATE)
+        length = min(round(duration * SAMPLE_RATE), s2_len - begin)
+        rng = random.Random(seed)
+        prev = 0.0
+        phase = 0.0
+        for frame in range(max(0, length)):
+            sec = frame / SAMPLE_RATE
+            env = math.exp(-sec * (24.0 if tone_hz else 34.0))
+            white = rng.uniform(-1.0, 1.0)
+            # Simple 1st-order high-pass for crisp modern hats/clap air
+            hp = white - prev * 0.82
+            prev = white
+            val = hp
+            if tone_hz:
+                phase += 2.0 * math.pi * tone_hz / SAMPLE_RATE
+                val = hp * 0.58 + math.sin(phase) * 0.42
+            s2_drums[begin + frame] += val * vol * env
+
+    def s2_synth(
+        start: float,
+        duration: float,
+        note: int,
+        vol: float,
+        detune: float,
+        cutoff: float,
+        fm_depth: float = 0.0,
+    ) -> None:
+        begin = round(start * SAMPLE_RATE)
+        length = min(round(duration * SAMPLE_RATE), s2_len - begin)
+        if length <= 0:
+            return
+        base = frequency(note)
+        f1 = base * (1.0 - detune)
+        f2 = base * (1.0 + detune)
+        lp = 0.0
+        alpha = min(0.95, cutoff / (SAMPLE_RATE * 0.35))
+        for frame in range(length):
+            sec = frame / SAMPLE_RATE
+            env = min(1.0, sec * 140.0) * min(1.0, (duration - sec) * 22.0)
+            mod = math.sin(2.0 * math.pi * base * 2.0 * sec) * fm_depth if fm_depth else 0.0
+            # Dual detuned sawtooth oscillators
+            p1 = (f1 * sec + mod) % 1.0
+            p2 = (f2 * sec - mod) % 1.0
+            saw = (p1 * 2.0 - 1.0) + (p2 * 2.0 - 1.0)
+            lp += alpha * (saw * 0.5 - lp)
+            s2_synths[begin + frame] += lp * vol * max(0.0, env)
+
+    for bar in range(s2_bars):
+        root = s2_roots[bar % len(s2_roots)]
+        b0 = bar * 4 * s2_beat
+        filter_sweep = 1400.0 + 1800.0 * (0.5 + 0.5 * math.sin(2.0 * math.pi * bar / 8.0))
+        # Driving 16th-note rolling techno bassline
+        for step in range(16):
+            octave = 12 if step in (2, 6, 10, 14, 15) else 0
+            vel = 0.28 if step % 4 == 2 else 0.22
+            s2_synth(b0 + step * s2_beat / 4, s2_beat * 0.22, root - 12 + octave, vel, 0.005, filter_sweep, 0.12)
+        # Hypnotic 16th-note techno arp
+        for step in range(16):
+            arp_note = root + 12 + s2_arp[(step + bar * 2) % len(s2_arp)]
+            s2_synth(b0 + step * s2_beat / 4, s2_beat * 0.18, arp_note, 0.12, 0.007, filter_sweep + 900.0, 0.08)
+        # Energetic lead synth hook in second half (bars 8..15) and accent stabs in first half
+        if bar >= 8:
+            for step in range(8):
+                lead_note = root + 24 + s2_lead[(step + bar) % len(s2_lead)]
+                s2_synth(b0 + step * s2_beat / 2, s2_beat * 0.38, lead_note, 0.15, 0.009, 4200.0, 0.05)
+        else:
+            for stab in (0.0, 1.75 * s2_beat, 3.0 * s2_beat):
+                for iv in (12, 15, 19):
+                    s2_synth(b0 + stab, s2_beat * 0.32, root + iv, 0.075, 0.008, 3200.0)
+        # 4-on-the-floor 909 kick, crisp claps, offbeat open hats, 16th percussion
+        for count in range(4):
+            bt = b0 + count * s2_beat
+            s2_kick(bt)
+            if count in (1, 3):
+                s2_hat_clap(bt, 0.14, 0.34, 1100 + bar * 8 + count, 185.0)
+            for sub in range(4):
+                st = bt + sub * s2_beat / 4
+                if sub == 2:
+                    s2_hat_clap(st, 0.09, 0.16, 1200 + bar * 16 + count * 4 + sub)
+                elif sub in (1, 3):
+                    s2_hat_clap(st, 0.03, 0.06, 1300 + bar * 16 + count * 4 + sub)
+                if bar % 4 == 3 and count == 3 and sub >= 1:
+                    s2_hat_clap(st, 0.08, 0.22, 1400 + bar * 16 + sub, 220.0)
+
+    s2_mixed = [
+        math.tanh((s2_drums[i] + s2_synths[i] * s2_duck[i]) * 1.15) * 0.45
+        for i in range(s2_len)
+    ]
+    write_wav(DATA / "music" / "sky_assault.wav", s2_mixed)
+
 
 def make_sound_effects() -> None:
     effects = {

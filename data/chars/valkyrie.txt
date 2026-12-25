@@ -1,0 +1,157 @@
+name VALKYRIE
+type enemy
+health 320
+speed 7
+aggression 5
+aimove chase
+defense all 0.85
+knockdowncount 3
+diesound data/sounds/valkyrie_ko.wav
+shadow 2
+
+anim spawn
+delay 8
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/valkyrie/spawn_0.png
+
+anim idle
+loop 1
+delay 9
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/valkyrie/idle_0.png
+frame data/chars/valkyrie/idle_1.png
+
+anim walk
+loop 1
+delay 7
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/valkyrie/walk_0.png
+frame data/chars/valkyrie/walk_1.png
+frame data/chars/valkyrie/walk_2.png
+frame data/chars/valkyrie/walk_3.png
+
+# Move 1: Heavy Knife-Edge Chop
+anim attack1
+range 0 88
+delay 7
+bbox 44 12 56 122 24
+offset 72 136
+attack1 0
+frame data/chars/valkyrie/attack1_0.png
+delay 8
+attack1 78 30 62 34 22 0 0 0 14 22
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/valkyrie/attack1_1.png
+delay 7
+attack1 0
+frame data/chars/valkyrie/attack1_2.png
+
+# Move 2: Charging Pro-Wrestler Lariat (Clothesline Rush)
+anim attack2
+range 65 170
+delay 8
+bbox 44 12 56 122 24
+offset 72 136
+jumpframe 1 0.4 3.6 0
+landframe 2
+attack1 0
+frame data/chars/valkyrie/attack2_0.png
+delay 18
+attack1 74 26 66 40 28 1 0 0 18 24
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/valkyrie/attack2_1.png
+delay 9
+attack1 0
+frame data/chars/valkyrie/attack2_2.png
+
+# Move 3: Airborne Missile Dropkick
+anim attack3
+range 40 135
+delay 7
+bbox 44 12 56 122 24
+offset 72 136
+jumpframe 1 2.8 2.4 0
+landframe 2
+attack1 0
+frame data/chars/valkyrie/attack3_0.png
+delay 20
+attack1 76 34 68 38 30 1 0 0 20 24
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/jump.wav
+frame data/chars/valkyrie/attack3_1.png
+delay 10
+attack1 0
+sound data/sounds/fall.wav
+frame data/chars/valkyrie/attack3_2.png
+
+# Move 4: Meteor Elbow Drop (Ground-Shaking Finisher)
+anim attack4
+range 0 120
+delay 9
+bbox 44 12 56 122 24
+offset 72 136
+jumpframe 1 4.0 1.8 0
+landframe 2
+quakeframe 2 2 6
+attack1 0
+frame data/chars/valkyrie/attack4_0.png
+delay 24
+attack1 72 36 66 46 34 1 0 0 22 26
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/jump.wav
+frame data/chars/valkyrie/attack4_1.png
+delay 12
+attack1 0
+sound data/sounds/fall.wav
+frame data/chars/valkyrie/attack4_2.png
+
+anim pain
+delay 6
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/valkyrie/pain_0.png
+frame data/chars/valkyrie/pain_1.png
+
+anim fall
+delay 7
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/valkyrie/pain_0.png
+delay 8
+frame data/chars/valkyrie/rise_0.png
+delay 14
+sound data/sounds/fall.wav
+frame data/chars/valkyrie/fall_0.png
+
+anim rise
+delay 9
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/valkyrie/rise_0.png
+frame data/chars/valkyrie/rise_1.png
+
+anim death
+delay 8
+bbox 0 0 0 0 0
+offset 72 136
+frame data/chars/valkyrie/pain_0.png
+delay 9
+frame data/chars/valkyrie/rise_0.png
+delay 14
+sound data/sounds/fall.wav
+frame data/chars/valkyrie/fall_0.png
+delay 7
+frame data/chars/valkyrie/death_1.png
+delay 6
+frame data/chars/valkyrie/fall_0.png
+delay 9
+frame data/chars/valkyrie/death_1.png

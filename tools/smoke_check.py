@@ -376,7 +376,7 @@ def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
 
 def _check_sound_levels(root: Path, findings: list[Finding]) -> None:
     combat_sounds = {"beat1.wav", "block.wav", "fall.wav", "jump.wav", "punch.wav"}
-    ko_sounds = {"bruiser_ko.wav", "enforcer_ko.wav", "runner_ko.wav", "warlord_ko.wav"}
+    ko_sounds = {"bruiser_ko.wav", "enforcer_ko.wav", "runner_ko.wav", "valkyrie_ko.wav", "warlord_ko.wav"}
     limits = {
         "combat": (0.65, 0.08, 0.16),
         "KO": (0.55, 0.10, 0.16),

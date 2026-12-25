@@ -1,7 +1,7 @@
 direction right
 settime 99
 spawn1 60 202 0
-music data/music/night_drive 0
+music data/music/sky_assault 0
 background data/bgs/chopper_deck_bg.png 0.5
 panel data/bgs/chopper_deck_panel.png none none
 panel data/bgs/chopper_deck_panel_b.png none none
@@ -28,7 +28,7 @@ at 380
 wait
 at 380
 
-spawn WARLORD 0
+spawn VALKYRIE 0
 boss 1
 coords 290 208 0
 at 780

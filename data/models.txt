@@ -1,8 +1,9 @@
-load KIRA data/chars/kira.txt
 load MIKA data/chars/mika.txt
+load KIRA data/chars/kira.txt
 load VERA data/chars/vera.txt
 load FLASH data/chars/flash.txt
 know RUNNER data/chars/runner.txt
 know BRUISER data/chars/bruiser.txt
 know ENFORCER data/chars/enforcer.txt
 know WARLORD data/chars/warlord.txt
+know VALKYRIE data/chars/valkyrie.txt

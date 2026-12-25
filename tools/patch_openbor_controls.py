@@ -1056,6 +1056,37 @@ def patch_center_press_start(source: Path) -> None:
             output_file.write(text)
 
 
+def patch_player_hud_name_only(source: Path) -> None:
+    engine = source / "engine" / "openbor.c"
+    with engine.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+    newline = "\r\n" if "\r\n" in text else "\n"
+
+    old_hud = """            tmp = player[i].score; //work around issue on 64bit where sizeof(long) != sizeof(int)
+            if(!pscore[i][2] && !pscore[i][3] && !pscore[i][4] && !pscore[i][5])
+            {
+                font_printf(videomodes.shiftpos[i] + pscore[i][0], savedata.windowpos + pscore[i][1], pscore[i][6], 0, (scoreformat ? "%s - %09" PRIu64 : "%s - %" PRIu64), (char *)(player[i].ent->name), tmp);
+            }
+            else
+            {
+                font_printf(videomodes.shiftpos[i] + pscore[i][0], savedata.windowpos + pscore[i][1], pscore[i][6], 0, "%s", player[i].ent->name);
+                font_printf(videomodes.shiftpos[i] + pscore[i][2], savedata.windowpos + pscore[i][3], pscore[i][6], 0, "-");
+                font_printf(videomodes.shiftpos[i] + pscore[i][4], savedata.windowpos + pscore[i][5], pscore[i][6], 0, (scoreformat ? "%09" PRIu64 : "%" PRIu64), tmp);
+            }""".replace("\n", newline)
+    new_hud = """            (void)tmp; // HUD shows only player name without score suffix
+            font_printf(videomodes.shiftpos[i] + pscore[i][0], savedata.windowpos + pscore[i][1], pscore[i][6], 0, "%s", (char *)(player[i].ent->name));""".replace("\n", newline)
+
+    if new_hud not in text:
+        if text.count(old_hud) != 1:
+            raise RuntimeError(f"Expected one player HUD score/name block in {engine}")
+        text = text.replace(old_hud, new_hud, 1)
+
+    if text != original:
+        with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("Usage: patch_openbor_controls.py OPENBOR_SOURCE SETTINGS_FILE")
@@ -1082,6 +1113,7 @@ def main() -> None:
     patch_remove_load_game_menu(source)
     patch_entity_sprite_bounds(source)
     patch_sprite_queue_lookup(source)
+    patch_player_hud_name_only(source)
     patch_saved_keyboard_mapping(Path(sys.argv[2]))
 
     changed = [path for path in patched_files if path.read_bytes() != before[path]]
