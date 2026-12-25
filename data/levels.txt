@@ -7,4 +7,7 @@ z 174 232 174
 file data/levels/stage1_alley.txt
 file data/levels/stage1_basement.txt
 file data/levels/night_run.txt
+file data/levels/stage2_helipad.txt
+file data/levels/stage2_chopper.txt
+file data/levels/stage2_deck.txt
 next

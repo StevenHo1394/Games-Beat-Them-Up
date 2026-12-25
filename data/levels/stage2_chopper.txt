@@ -1,0 +1,42 @@
+name CHOPPER_BAY
+direction right
+settime 99
+spawn1 60 202 0
+music data/music/night_drive 0
+background data/bgs/chopper_bg.png 0.5
+panel data/bgs/chopper_panel.png none none
+panel data/bgs/chopper_panel_b.png none none
+order abab
+
+spawn BRUISER 0
+coords 270 206 0
+at 0
+spawn RUNNER 0
+coords 306 220 0
+at 0
+wait
+at 0
+
+spawn ENFORCER 0
+coords 285 202 0
+at 360
+spawn RUNNER 0
+coords -40 212 0
+at 360
+spawn BRUISER 0
+coords 310 222 0
+at 360
+wait
+at 360
+
+spawn ENFORCER 0
+coords 285 212 0
+at 760
+spawn ENFORCER 0
+coords 312 198 0
+at 760
+spawn RUNNER 0
+coords -40 206 0
+at 760
+wait
+at 760
