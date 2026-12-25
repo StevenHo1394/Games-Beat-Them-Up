@@ -26,15 +26,13 @@ frame data/chars/hero/idle_3.png
 
 anim walk
 loop 1
-delay 5
+delay 22
 bbox 38 14 36 88 18
 offset 56 106
 frame data/chars/hero/walk_0.png
 frame data/chars/hero/walk_1.png
-frame data/chars/hero/walk_2.png
 frame data/chars/hero/walk_3.png
 frame data/chars/hero/walk_4.png
-frame data/chars/hero/walk_5.png
 
 anim attack1
 delay 4

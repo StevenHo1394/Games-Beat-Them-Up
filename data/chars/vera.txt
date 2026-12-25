@@ -26,7 +26,7 @@ frame data/chars/vera/idle_3.png
 
 anim walk
 loop 1
-delay 7
+delay 25
 bbox 38 14 36 88 18
 offset 56 106
 frame data/chars/vera/walk_0.png

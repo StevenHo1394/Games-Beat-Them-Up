@@ -26,7 +26,7 @@ frame data/chars/mika/idle_3.png
 
 anim walk
 loop 1
-delay 6
+delay 20
 bbox 38 14 36 88 18
 offset 56 106
 frame data/chars/mika/walk_0.png
