@@ -1,4 +1,3 @@
-name NEON_BLVD
 direction right
 settime 99
 spawn1 60 202 0

@@ -1,5 +1,5 @@
-name HELI_PAD
 direction right
+stagenumber 2
 settime 99
 spawn1 60 202 0
 music data/music/night_drive 0

@@ -1,15 +1,15 @@
-# Metro Vice '94 — playable baseline
+# Metro Vice '94 - playable baseline
 
-This is a native Windows OpenBOR game module, not a browser game. The OpenBOR executable starts at a 960×720 (3×) window with its title menu; start the one-player Street game to enter Stage 1 (**Night Run**) as **Kira**.
+This is a native Windows OpenBOR game module, not a browser game. From the title menu, choose Start Game and select **Kira**, **Mika**, or **Vera**. The six level files proceed through Stage 1 (**Alley Docks**, **Underground**, **Neon Blvd**) and Stage 2 (**Helipad**, **Chopper Bay**, **Chopper Boss**).
 
 ## Source code
 
 The game's editable source is in this folder:
 
-- `data\levels\` and `data\chars\`: OpenBOR stage and character definitions (`kira.txt`, `runner.txt`, `bruiser.txt`, `enforcer.txt`, `warlord.txt`).
-- `tools\generate_assets.py`: synthesizes the 3D colour-graded fonts (`font*.png`), 144 BPM title music (`remix.wav`), 138 BPM Stage 1 BGM (`night_drive.wav`), sound effects, and 16-bit street panels (`street_panel*.png`), while preserving custom/generated sprite sheets and backdrops.
+- `data\levels\` and `data\chars\`: OpenBOR stage and character definitions, including the three playable heroes (`kira.txt`, `mika.txt`, `vera.txt`).
+- `tools\generate_assets.py`: synthesizes the 3D colour-graded fonts (`font*.png`), 144 BPM title music (`remix.wav`), 138 BPM stage BGM (`night_drive.wav`), sound effects, and 16-bit street panels (`street_panel*.png`), while preserving custom/generated sprite sheets and backdrops.
 - `tools\patch_openbor_controls.py`: patches the pinned OpenBOR source for default keyboard controls (including arrow keys), 960×720 default window scale, pause menu, blurred centered Stage Complete tally, Hall of Fame high-score name entry, and removal of the unused `Load Game` menu item.
-- `tools\smoke_check.py`: validates game data, referenced assets, stage progression, and selected documentation invariants without changing the worktree.
+- `tools\smoke_check.py`: validates game data, every registered level's wave progression, SFX loudness/duration limits, referenced assets, and selected documentation invariants without changing the worktree.
 - `tools\build-dev.bat` and `tools\run-dev.bat`: build and launch scripts.
 - `ASSETS.md`: asset provenance register covering all sprites, backgrounds, fonts, music, and sound effects.
 
@@ -31,9 +31,9 @@ Default keyboard controls:
 - `Escape`: pause during a stage; press `Escape` again to resume
 - `Alt+F4`: close the game
 
-Menus render selected text with a flashing yellow outline. During a stage, `Escape` opens the pause menu with **Resume**, **Restart Stage**, **Quit to Title**, and **Exit Game**. A 99-second countdown timer (`settime 99`) runs during the stage; clearing all waves including the **WARLORD** boss wave transitions directly to the blurred, center-aligned **Stage Complete** score tally and **Hall of Fame** name entry (if Top 10) before returning to the title screen.
+Menus render selected text with a flashing yellow outline. During a stage, `Escape` opens the pause menu with **Resume**, **Restart Stage**, **Quit to Title**, and **Exit Game**. A 99-second countdown timer (`settime 99`) runs during each level. Clearing Stage 1's **WARLORD** finale shows its **Stage 1 Complete** score tally before Stage 2 begins; clearing Stage 2's **WARLORD** finale shows **Stage 2 Complete** before the Hall of Fame name entry (if Top 10) and return to the title screen.
 
-Stage completion is automatic after the final WARLORD wave; there is no EXIT entity to touch.
+Stage completion is automatic after each stage's final WARLORD wave; there is no EXIT entity to touch.
 
 ## Build and run
 
@@ -74,6 +74,6 @@ python tools\smoke_check.py --openbor-source C:\path\to\clean\openbor
 
 ## Known limits
 
-- One playable stage (`NIGHT_RUN`) with 5 waves including the `WARLORD` boss.
+- Two stages across six sequential level files (three substages each); playable characters are Kira, Mika, and Vera.
 - No controller has been verified yet (keyboard defaults are tested; OpenBOR's built-in input menu can map a controller).
-- In-game key remapping UI polish, co-op, Stage 2+, Steamworks, and direct-launch standalone packaging are not implemented yet.
+- In-game key remapping UI polish, co-op, Steamworks, and direct-launch standalone packaging are not implemented yet.

@@ -56,7 +56,7 @@ Root causes in code:
 
 ### P1 — Guard against regression
 
-- [ ] Extend `tools/smoke_check.py`: for every `data/sounds/*.wav`, measure duration, peak, and RMS from PCM samples. Fail if duration is > 1.0s or if a combat file has peak > 0.65 or RMS outside 0.08–0.16, a KO file has peak > 0.55 or RMS outside 0.10–0.16, or a UI/pickup file has peak > 0.45 or RMS outside 0.05–0.10. Report file, category, and measured values. Add self-test fixtures for over-peaked and over-dense WAVs.
+- [x] Extend `tools/smoke_check.py`: for every `data/sounds/*.wav`, measure duration, peak, and RMS from PCM samples. Fail if duration is > 1.0s or if a combat file has peak > 0.65 or RMS outside 0.08–0.16, a KO file has peak > 0.55 or RMS outside 0.10–0.16, or a UI/pickup file has peak > 0.45 or RMS outside 0.05–0.10. Report file, category, and measured values. Add self-test fixtures for over-peaked and over-dense WAVs.
 - [ ] `ASSETS.md`: record source/provenance for any recorded or CC0 sample (origin, licence, date). Procedural sounds stay listed as project-generated. SFX count must match disk (smoke check already enforces).
 
 ## Out of scope

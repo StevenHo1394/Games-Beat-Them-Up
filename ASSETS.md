@@ -1,4 +1,4 @@
-# Metro Vice '94 — Asset Provenance Register
+# Metro Vice '94 - Asset Provenance Register
 
 All assets in `data/` are original or AI-generated for this project. No third-party copyrighted sprites, backgrounds, music, or sound effects (e.g. from *Final Fight* or other OpenBOR modules) are included.
 
@@ -15,6 +15,8 @@ All assets in `data/` are original or AI-generated for this project. No third-pa
 | `data/bgs/title.png`, `titleb.png` | 320×240 PNG title screen | Generated via Google Antigravity `image-generator`, downscaled | 2026-12-23 | Original generated artwork for this project; commercial use subject to Google Gemini / Antigravity terms of service |
 | `data/bgs/logo.png` | 320×240 PNG splash/loading screen | Generated via Google Antigravity `image-generator`, downscaled | 2026-12-23 | Original generated artwork for this project; commercial use subject to Google Gemini / Antigravity terms of service |
 | `data/bgs/select.png` | 320×240 8-bit indexed PNG character select screen | Generated via Google Antigravity `image-generator`, downscaled with crisp bitmap header/hint text | 2026-12-24 | Original generated artwork for this project; commercial use subject to Google Gemini / Antigravity terms of service |
+| `data/bgs/alley_bg.png`, `basement_bg.png`, `chopper_bg.png`, `chopper_deck_bg.png` | 320×240 PNG stage backgrounds | Original stage artwork added with the Stage 1/2 levels; individual generation tool and prompts were not recorded in commit metadata or PNGs | 2026-12-25 | Project artwork; confirm the applicable generation terms before external or commercial distribution |
+| `data/bgs/alley_panel*.png`, `basement_panel.png`, `helipad_panel*.png`, `chopper_panel*.png`, `chopper_deck_panel*.png` | 320×244 PNG stage panels | Original stage pixel art added with the Stage 1/2 levels; individual creation tool/workflow was not recorded in commit metadata or PNGs | 2026-12-25 | Project artwork; confirm the applicable generation terms before external or commercial distribution |
 | `data/bgs/street_panel.png`, `street_panel_b.png`, `street_panel_c.png` | 320×244 8-bit indexed PNG street panels | Procedural 16-bit pixel art (`tools/generate_assets.py`) | 2026-12-23 – 2026-12-24 | Original project code/output |
 | `data/sprites/font.png`, `font2.png`, `font4.png` | 8-bit indexed PNG bitmap fonts | Procedural 3D colour-graded bitmap font (`tools/generate_assets.py`) | 2026-12-23 | Original project code/output |
 | `data/music/remix.wav` (title), `night_drive.wav` (Stage 1) | 22050 Hz 16-bit mono WAV | Procedural FM/additive + drum synthesis (`tools/generate_assets.py`) | 2026-12-23 | Original project code/output |

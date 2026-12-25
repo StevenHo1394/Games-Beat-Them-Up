@@ -1,4 +1,3 @@
-name CHOPPER_BOSS
 direction right
 settime 99
 spawn1 60 202 0

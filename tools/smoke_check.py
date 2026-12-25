@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import array
+import math
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import wave
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable
@@ -191,9 +194,12 @@ def _check_models(root: Path, findings: list[Finding]) -> None:
             ))
 
 
-def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
-    relative = "data/levels/night_run.txt"
-    lines = _lines(root, relative, findings)
+def _check_stage_file(
+    relative: str,
+    lines: list[str],
+    findings: list[Finding],
+    expect_boss: bool,
+) -> None:
     at_values: list[tuple[int, int]] = []
     pending_spawn_lines: list[int] = []
     pending_wait_line: int | None = None
@@ -262,13 +268,16 @@ def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
                 "stage-wave-missing-wait", relative, spawn_lines[-1],
                 f"wave at time {value} is not followed by wait",
             ))
-    if len(boss_lines) != 1:
+    if len(boss_lines) > 1 or (expect_boss and len(boss_lines) != 1):
         line_number = boss_lines[1] if len(boss_lines) > 1 else max(1, len(lines))
         findings.append(Finding(
             "stage-boss-count", relative, line_number,
-            f"expected exactly one 'boss 1', found {len(boss_lines)}",
+            f"expected {'exactly one' if expect_boss else 'at most one'} 'boss 1', "
+            f"found {len(boss_lines)}",
         ))
 
+
+def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
     levels_path = "data/levels.txt"
     levels = _lines(root, levels_path, findings)
     significant: list[tuple[int, list[str]]] = []
@@ -291,19 +300,155 @@ def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
             "level-file-count", levels_path, 1,
             "expected at least one stage file, found 0",
         ))
-    if len(next_entries) != 1 or not significant or significant[-1][1][0].lower() != "next":
+    if not significant or significant[-1][1][0].lower() != "next":
         line_number = significant[-1][0] if significant else 1
         findings.append(Finding(
             "level-next", levels_path, line_number,
             "stage set must end with next",
         ))
-    if len(file_entries) >= 1 and len(next_entries) == 1:
-        last_file_index = significant.index(file_entries[-1])
-        next_index = significant.index(next_entries[0])
-        if next_index != last_file_index + 1:
+
+    file_positions = {
+        significant.index(entry): index
+        for index, entry in enumerate(file_entries)
+    }
+    expected_next_after = {len(file_entries) - 1} if file_entries else set()
+    for index, (_, tokens) in enumerate(file_entries):
+        if (
+            len(tokens) >= 2
+            and PurePosixPath(tokens[1].replace("\\", "/")).name.casefold() == "night_run.txt"
+        ):
+            expected_next_after.add(index)
+
+    next_positions = {significant.index(entry) for entry in next_entries}
+    for line_number, tokens in next_entries:
+        next_position = significant.index((line_number, tokens))
+        previous_file_index = file_positions.get(next_position - 1)
+        if previous_file_index is None:
             findings.append(Finding(
-                "level-next", levels_path, next_entries[0][0],
-                "next must immediately follow the final stage file",
+                "level-next", levels_path, line_number,
+                "next must immediately follow a stage file",
+            ))
+        elif previous_file_index not in expected_next_after:
+            findings.append(Finding(
+                "level-next", levels_path, line_number,
+                "next must follow a stage boundary file",
+            ))
+    for file_index in expected_next_after:
+        file_position = significant.index(file_entries[file_index])
+        if file_position + 1 not in next_positions:
+            findings.append(Finding(
+                "level-next", levels_path, file_entries[file_index][0],
+                "stage boundary file must be followed immediately by next",
+            ))
+
+    stage_paths = [
+        tokens[1].replace("\\", "/")
+        for _, tokens in file_entries
+        if len(tokens) >= 2
+    ]
+    final_stage_path = (
+        PurePosixPath(stage_paths[-1]).as_posix().casefold() if stage_paths else None
+    )
+    for relative in stage_paths:
+        lines = _lines(root, relative, findings)
+        if PurePosixPath(relative).name.casefold() == "stage2_helipad.txt":
+            stage_numbers = [
+                (line_number, tokens)
+                for line_number, raw in enumerate(lines, start=1)
+                if (tokens := raw.split()) and tokens[0].casefold() == "stagenumber"
+            ]
+            if (
+                len(stage_numbers) != 1
+                or len(stage_numbers[0][1]) != 2
+                or stage_numbers[0][1][1] != "2"
+            ):
+                line_number = stage_numbers[0][0] if stage_numbers else 1
+                findings.append(Finding(
+                    "stage-number", relative, line_number,
+                    "Stage 2 entry must declare 'stagenumber 2' exactly once",
+                ))
+        expected_boss = (
+            PurePosixPath(relative).name.casefold() == "night_run.txt"
+            or PurePosixPath(relative).as_posix().casefold() == final_stage_path
+        )
+        _check_stage_file(relative, lines, findings, expected_boss)
+
+
+def _check_sound_levels(root: Path, findings: list[Finding]) -> None:
+    combat_sounds = {"beat1.wav", "block.wav", "fall.wav", "jump.wav", "punch.wav"}
+    ko_sounds = {"bruiser_ko.wav", "enforcer_ko.wav", "runner_ko.wav", "warlord_ko.wav"}
+    limits = {
+        "combat": (0.65, 0.08, 0.16),
+        "KO": (0.55, 0.10, 0.16),
+        "UI/pickup": (0.45, 0.05, 0.10),
+    }
+
+    for path in sorted((root / "data" / "sounds").glob("*.wav")):
+        relative = _relative(root, path)
+        category = (
+            "combat" if path.name in combat_sounds
+            else "KO" if path.name in ko_sounds
+            else "UI/pickup"
+        )
+        try:
+            with wave.open(str(path), "rb") as sound_file:
+                frame_count = sound_file.getnframes()
+                frame_rate = sound_file.getframerate()
+                channels = sound_file.getnchannels()
+                sample_width = sound_file.getsampwidth()
+                compression = sound_file.getcomptype()
+                frames = sound_file.readframes(frame_count)
+        except (EOFError, OSError, wave.Error) as error:
+            findings.append(Finding(
+                "sfx-invalid", relative, 1, f"could not read WAV file: {error}",
+            ))
+            continue
+
+        if channels != 1 or sample_width != 2 or compression != "NONE" or frame_rate <= 0:
+            findings.append(Finding(
+                "sfx-format", relative, 1,
+                "expected uncompressed 16-bit mono PCM with a positive sample rate",
+            ))
+            continue
+        if len(frames) % sample_width:
+            findings.append(Finding(
+                "sfx-invalid", relative, 1, "WAV data ends with an incomplete PCM sample",
+            ))
+            continue
+        if len(frames) != frame_count * sample_width:
+            findings.append(Finding(
+                "sfx-invalid", relative, 1, "WAV frame count does not match its PCM data",
+            ))
+            continue
+
+        samples = array.array("h")
+        samples.frombytes(frames)
+        if sys.byteorder != "little":
+            samples.byteswap()
+        peak = max((abs(sample) for sample in samples), default=0) / 32768
+        rms = (
+            math.sqrt(sum(sample * sample for sample in samples) / len(samples)) / 32768
+            if samples else 0.0
+        )
+        duration = frame_count / frame_rate
+        peak_limit, rms_min, rms_max = limits[category]
+
+        if duration > 1.0:
+            findings.append(Finding(
+                "sfx-duration", relative, 1,
+                f"{category} duration {duration:.3f}s exceeds 1.000s",
+            ))
+        if peak > peak_limit:
+            findings.append(Finding(
+                "sfx-peak", relative, 1,
+                f"{category} peak {peak:.3f} exceeds {peak_limit:.2f} "
+                f"(RMS {rms:.3f}, duration {duration:.3f}s)",
+            ))
+        if rms < rms_min or rms > rms_max:
+            findings.append(Finding(
+                "sfx-rms", relative, 1,
+                f"{category} RMS {rms:.3f} is outside {rms_min:.2f} to {rms_max:.2f} "
+                f"(peak {peak:.3f}, duration {duration:.3f}s)",
             ))
 
 
@@ -372,6 +517,7 @@ def check_project(root: Path) -> list[Finding]:
     _check_referenced_assets(root, findings)
     _check_models(root, findings)
     _check_stage_progression(root, findings)
+    _check_sound_levels(root, findings)
     _check_animations_and_death_sounds(root, findings)
     _check_asset_count(root, findings)
     return findings
@@ -437,6 +583,19 @@ def _write(root: Path, relative: str, contents: str) -> None:
     path.write_text(contents, encoding="utf-8")
 
 
+def _write_wav_fixture(root: Path, relative: str, samples: list[int]) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pcm = array.array("h", samples)
+    if sys.byteorder != "little":
+        pcm.byteswap()
+    with wave.open(str(path), "wb") as sound_file:
+        sound_file.setnchannels(1)
+        sound_file.setsampwidth(2)
+        sound_file.setframerate(22050)
+        sound_file.writeframes(pcm.tobytes())
+
+
 def _make_fixture(root: Path) -> None:
     _write(
         root,
@@ -449,7 +608,13 @@ def _make_fixture(root: Path) -> None:
     _write(
         root,
         "data/levels.txt",
-        "maxplayers 1\nskipselect KIRA\nfile data/levels/night_run.txt\nnext\n",
+        "maxplayers 1\n"
+        "skipselect KIRA\n"
+        "file data/levels/night_run.txt\n"
+        "next\n"
+        "file data/levels/stage2_helipad.txt\n"
+        "file data/levels/stage2_deck.txt\n"
+        "next\n",
     )
     _write(
         root,
@@ -460,6 +625,20 @@ def _make_fixture(root: Path) -> None:
         "panel data/bgs/street_panel.png none none\n"
         "spawn RUNNER 0\ncoords 20 100 0\nat 0\nwait\nat 0\n"
         "spawn WARLORD 0\nboss 1\ncoords 30 100 0\nat 10\nwait\nat 10\n",
+    )
+    _write(
+        root,
+        "data/levels/stage2_deck.txt",
+        "name CHOPPER_BOSS\n"
+        "spawn RUNNER 0\ncoords 20 100 0\nat 0\nwait\nat 0\n"
+        "spawn WARLORD 0\nboss 1\ncoords 30 100 0\nat 10\nwait\nat 10\n",
+    )
+    _write(
+        root,
+        "data/levels/stage2_helipad.txt",
+        "name HELI_PAD\n"
+        "stagenumber 2\n"
+        "spawn RUNNER 0\ncoords 20 100 0\nat 0\nwait\nat 0\n",
     )
     _write(root, "data/chars/kira.txt", "name KIRA\nanim idle\nframe data/chars/kira.png\n")
     _write(root, "data/chars/flash.txt", "name FLASH\nanim idle\nframe data/chars/flash.png\n")
@@ -485,12 +664,15 @@ def _make_fixture(root: Path) -> None:
         "data/music/night_drive.wav",
     ):
         _write(root, relative, "")
-    sounds = root / "data" / "sounds"
-    sounds.mkdir(parents=True, exist_ok=True)
-    for name in ("runner_ko.wav", "bruiser_ko.wav", "enforcer_ko.wav", "warlord_ko.wav"):
-        _write(root, f"data/sounds/{name}", "")
-    for index in range(15):
-        _write(root, f"data/sounds/test_{index:02}.wav", "")
+    combat_sounds = ("beat1.wav", "block.wav", "fall.wav", "jump.wav", "punch.wav")
+    ko_sounds = ("bruiser_ko.wav", "enforcer_ko.wav", "runner_ko.wav", "warlord_ko.wav")
+    ui_sounds = (
+        "1up.wav", "beep.wav", "beep2.wav", "bike.wav", "get.wav",
+        "go.wav", "indirect.wav", "money.wav", "pause.wav", "timeover.wav",
+    )
+    for name in combat_sounds + ko_sounds + ui_sounds:
+        amplitude = 3932 if name in combat_sounds or name in ko_sounds else 2621
+        _write_wav_fixture(root, f"data/sounds/{name}", [amplitude] * 2205)
     _write(
         root,
         "ASSETS.md",
@@ -553,9 +735,41 @@ def run_self_tests() -> bool:
         )
 
     def break_stage_progression(root: Path) -> None:
-        path = root / "data" / "levels" / "night_run.txt"
+        path = root / "data" / "levels" / "stage2_deck.txt"
         text = path.read_text(encoding="utf-8")
         path.write_text(text.replace("at 0\nwait\nat 0", "at 0\nat 0", 1), encoding="utf-8")
+
+    def remove_stage1_boundary(root: Path) -> None:
+        path = root / "data" / "levels.txt"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(
+            text.replace(
+                "file data/levels/night_run.txt\nnext\n",
+                "file data/levels/night_run.txt\n",
+                1,
+            ),
+            encoding="utf-8",
+        )
+
+    def remove_stage2_number(root: Path) -> None:
+        path = root / "data" / "levels" / "stage2_helipad.txt"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("stagenumber 2\n", "", 1), encoding="utf-8")
+
+    def over_peak_sfx(root: Path) -> None:
+        samples = [30000] + [0] * 2204
+        _write_wav_fixture(root, "data/sounds/beat1.wav", samples)
+
+    def over_dense_sfx(root: Path) -> None:
+        _write_wav_fixture(root, "data/sounds/beat1.wav", [7000] * 2205)
+
+    def long_sfx(root: Path) -> None:
+        _write_wav_fixture(root, "data/sounds/pause.wav", [2621] * 22051)
+
+    def remove_final_boss(root: Path) -> None:
+        path = root / "data" / "levels" / "stage2_deck.txt"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("boss 1\n", "", 1), encoding="utf-8")
 
     def duplicate_ko_sound(root: Path) -> None:
         path = root / "data" / "chars" / "runner.txt"
@@ -568,7 +782,13 @@ def run_self_tests() -> bool:
         ("unused registered model", "model-unused", add_unused_model),
         ("duplicate animation", "animation-duplicate", duplicate_animation),
         ("wrong SFX count", "docs-sfx-count", wrong_sfx_count),
-        ("stage wave missing wait", "stage-wave-missing-wait", break_stage_progression),
+        ("later stage wave missing wait", "stage-wave-missing-wait", break_stage_progression),
+        ("missing Stage 1 score boundary", "level-next", remove_stage1_boundary),
+        ("Stage 2 score number", "stage-number", remove_stage2_number),
+        ("final stage missing boss", "stage-boss-count", remove_final_boss),
+        ("over-peaked SFX", "sfx-peak", over_peak_sfx),
+        ("over-dense SFX", "sfx-rms", over_dense_sfx),
+        ("SFX over duration limit", "sfx-duration", long_sfx),
         ("duplicate KO audio", "death-sound-duplicate", duplicate_ko_sound),
     )
     results = [
