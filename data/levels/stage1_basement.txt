@@ -1,0 +1,41 @@
+name UNDERGROUND
+direction right
+settime 99
+spawn1 60 202 0
+music data/music/night_drive 0
+background data/bgs/basement_bg.png 0.5
+panel data/bgs/basement_panel.png none none
+order aaaa
+
+spawn BRUISER 0
+coords 275 206 0
+at 0
+spawn RUNNER 0
+coords 305 220 0
+at 0
+wait
+at 0
+
+spawn ENFORCER 0
+coords 285 202 0
+at 360
+spawn RUNNER 0
+coords -40 214 0
+at 360
+spawn BRUISER 0
+coords 310 222 0
+at 360
+wait
+at 360
+
+spawn ENFORCER 0
+coords 285 214 0
+at 760
+spawn ENFORCER 0
+coords 312 198 0
+at 760
+spawn RUNNER 0
+coords -40 206 0
+at 760
+wait
+at 760

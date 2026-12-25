@@ -4,5 +4,7 @@ lives 3
 credits 3
 p1smenu 160 202 136 212
 z 174 232 174
+file data/levels/stage1_alley.txt
+file data/levels/stage1_basement.txt
 file data/levels/night_run.txt
 next

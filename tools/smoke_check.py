@@ -286,24 +286,24 @@ def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
         for line_number, tokens in significant
         if tokens[0].lower() == "next"
     ]
-    if len(file_entries) != 1:
+    if len(file_entries) < 1:
         findings.append(Finding(
-            "level-file-count", levels_path, file_entries[1][0] if len(file_entries) > 1 else 1,
-            f"expected exactly one stage file, found {len(file_entries)}",
+            "level-file-count", levels_path, 1,
+            "expected at least one stage file, found 0",
         ))
     if len(next_entries) != 1 or not significant or significant[-1][1][0].lower() != "next":
         line_number = significant[-1][0] if significant else 1
         findings.append(Finding(
             "level-next", levels_path, line_number,
-            "single-stage set must end with next",
+            "stage set must end with next",
         ))
-    if len(file_entries) == 1 and len(next_entries) == 1:
-        file_index = significant.index(file_entries[0])
+    if len(file_entries) >= 1 and len(next_entries) == 1:
+        last_file_index = significant.index(file_entries[-1])
         next_index = significant.index(next_entries[0])
-        if next_index != file_index + 1:
+        if next_index != last_file_index + 1:
             findings.append(Finding(
                 "level-next", levels_path, next_entries[0][0],
-                "next must immediately follow the single stage file",
+                "next must immediately follow the final stage file",
             ))
 
 
