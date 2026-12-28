@@ -1172,9 +1172,10 @@ def make_city() -> None:
             panel.ellipse(160, 196, 18, 6, (62, 68, 88, 255))
         return panel
 
-    build_street_panel("a").save(DATA / "bgs" / "street_panel.png")
-    build_street_panel("b").save(DATA / "bgs" / "street_panel_b.png")
-    build_street_panel("c").save(DATA / "bgs" / "street_panel_c.png")
+    for variant, filename in (("a", "street_panel.png"), ("b", "street_panel_b.png"), ("c", "street_panel_c.png")):
+        target = DATA / "bgs" / filename
+        if not target.exists():
+            build_street_panel(variant).save(target)
 
 
 def make_flash() -> None:
