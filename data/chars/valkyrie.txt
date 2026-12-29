@@ -4,7 +4,7 @@ health 320
 speed 7
 aggression 5
 aimove chase
-defense all 0.85
+defense all 1.7
 knockdowncount 3
 diesound data/sounds/valkyrie_ko.wav
 shadow 2
