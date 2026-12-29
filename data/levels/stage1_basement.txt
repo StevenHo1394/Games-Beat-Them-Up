@@ -3,8 +3,8 @@ settime 99
 spawn1 60 202 0
 music data/music/night_drive 0
 background data/bgs/basement_bg.png 0.5
-panel data/bgs/basement_panel.png none none
-order aaaa
+panel data/bgs/basement_panorama.png none none
+order a
 
 spawn BRUISER 0
 coords 275 206 0

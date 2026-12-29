@@ -4,9 +4,8 @@ settime 99
 spawn1 60 202 0
 music data/music/sky_assault 0
 background data/bgs/alley_bg.png 0.5
-panel data/bgs/helipad_panel.png none none
-panel data/bgs/helipad_panel_b.png none none
-order abab
+panel data/bgs/helipad_panorama.png none none
+order a
 
 spawn RUNNER 0
 coords 270 204 0

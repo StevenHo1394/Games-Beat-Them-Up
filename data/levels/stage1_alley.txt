@@ -3,10 +3,8 @@ settime 99
 spawn1 60 202 0
 music data/music/night_drive 0
 background data/bgs/alley_bg.png 0.5
-panel data/bgs/alley_panel.png none none
-panel data/bgs/alley_panel_b.png none none
-panel data/bgs/alley_panel_c.png none none
-order acba
+panel data/bgs/alley_panorama.png none none
+order a
 
 spawn RUNNER 0
 coords 270 205 0

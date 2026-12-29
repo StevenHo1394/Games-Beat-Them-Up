@@ -3,9 +3,8 @@ settime 99
 spawn1 60 202 0
 music data/music/sky_assault 0
 background data/bgs/chopper_deck_bg.png 0.5
-panel data/bgs/chopper_deck_panel.png none none
-panel data/bgs/chopper_deck_panel_b.png none none
-order abab
+panel data/bgs/chopper_deck_panorama.png none none
+order a
 
 spawn ENFORCER 0
 coords 275 204 0

@@ -351,6 +351,24 @@ def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
     )
     for relative in stage_paths:
         lines = _lines(root, relative, findings)
+        panel_lines = [
+            line_number
+            for line_number, raw in enumerate(lines, start=1)
+            if (tokens := raw.split()) and tokens[0].lower() == "panel"
+        ]
+        if len(panel_lines) > 1:
+            findings.append(Finding(
+                "level-multiple-panels", relative, panel_lines[1],
+                "substage must use a single panoramic panel (found multiple panel directives)",
+            ))
+        for line_number, raw in enumerate(lines, start=1):
+            tokens = raw.split()
+            if tokens and tokens[0].lower() == "order":
+                if len(tokens) < 2 or tokens[1].lower() != "a":
+                    findings.append(Finding(
+                        "level-repeating-order", relative, line_number,
+                        f"substage must use 'order a' with a single panorama, found: {raw.strip()}",
+                    ))
         if PurePosixPath(relative).name.casefold() == "stage2_helipad.txt":
             stage_numbers = [
                 (line_number, tokens)
