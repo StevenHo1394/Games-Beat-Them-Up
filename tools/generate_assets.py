@@ -1172,10 +1172,9 @@ def make_city() -> None:
             panel.ellipse(160, 196, 18, 6, (62, 68, 88, 255))
         return panel
 
-    for variant, filename in (("a", "street_panel.png"), ("b", "street_panel_b.png"), ("c", "street_panel_c.png")):
-        target = DATA / "bgs" / filename
-        if not target.exists():
-            build_street_panel(variant).save(target)
+    # Legacy tiled street_panel*.png generation was retired in v0.1.17 in favor
+    # of single-panorama stage backgrounds (data/bgs/*_panorama.png).
+    del build_street_panel
 
 
 def make_flash() -> None:

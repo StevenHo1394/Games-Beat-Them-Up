@@ -1056,6 +1056,24 @@ def patch_center_press_start(source: Path) -> None:
             output_file.write(text)
 
 
+def patch_remove_select_ready_text(source: Path) -> None:
+    engine = source / "engine" / "openbor.c"
+    with engine.open("r", encoding="utf-8", newline="") as input_file:
+        text = input_file.read()
+    original = text
+
+    old_ready = '\t\t\t\tfont_printf(psmenu[i][2], psmenu[i][3], 0, 0, Tr("Ready!"));'
+    new_ready = "\t\t\t\t// Built-in Ready! label suppressed; data/scripts/updated.c draws centered READY overlay."
+    if new_ready not in text:
+        if text.count(old_ready) != 1:
+            raise RuntimeError(f"Expected one built-in Ready! label in {engine}")
+        text = text.replace(old_ready, new_ready, 1)
+
+    if text != original:
+        with engine.open("w", encoding="utf-8", newline="") as output_file:
+            output_file.write(text)
+
+
 def patch_player_hud_name_only(source: Path) -> None:
     engine = source / "engine" / "openbor.c"
     with engine.open("r", encoding="utf-8", newline="") as input_file:
@@ -1113,6 +1131,7 @@ def main() -> None:
     patch_remove_load_game_menu(source)
     patch_entity_sprite_bounds(source)
     patch_sprite_queue_lookup(source)
+    patch_remove_select_ready_text(source)
     patch_player_hud_name_only(source)
     patch_saved_keyboard_mapping(Path(sys.argv[2]))
 
