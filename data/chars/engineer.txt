@@ -1,0 +1,117 @@
+name ENGINEER
+type enemy
+health 280
+speed 7
+aggression 4
+aimove chase
+knockdowncount 2
+diesound data/sounds/engineer_ko.wav
+shadow 2
+
+anim spawn
+delay 8
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/engineer/spawn_0.png
+
+anim idle
+loop 1
+delay 9
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/engineer/idle_0.png
+frame data/chars/engineer/idle_1.png
+
+anim walk
+loop 1
+delay 8
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/engineer/walk_0.png
+frame data/chars/engineer/walk_1.png
+frame data/chars/engineer/walk_2.png
+frame data/chars/engineer/walk_3.png
+
+# Move 1: Brass-Gloved Uppercut / Strike
+anim attack1
+range 0 92
+delay 8
+bbox 44 12 56 122 24
+offset 72 136
+attack1 0
+frame data/chars/engineer/attack1_0.png
+delay 8
+attack1 78 30 60 34 20 0 0 0 14 22
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/engineer/attack1_1.png
+delay 7
+attack1 0
+frame data/chars/engineer/attack1_2.png
+
+# Move 2: Locomotive Dash Charge
+anim attack2
+range 60 165
+delay 9
+bbox 44 12 56 122 24
+offset 72 136
+jumpframe 1 1.6 2.8 0
+landframe 3
+attack1 0
+frame data/chars/engineer/attack2_0.png
+delay 14
+sound data/sounds/jump.wav
+attack1 76 28 64 40 24 1 0 0 18 24
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/engineer/attack2_1.png
+delay 10
+attack1 0
+frame data/chars/engineer/attack2_2.png
+delay 9
+sound data/sounds/fall.wav
+frame data/chars/engineer/rise_0.png
+
+anim pain
+delay 7
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/engineer/pain_0.png
+frame data/chars/engineer/pain_1.png
+
+anim fall
+delay 7
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/engineer/pain_0.png
+delay 8
+frame data/chars/engineer/rise_0.png
+delay 14
+sound data/sounds/fall.wav
+frame data/chars/engineer/fall_0.png
+
+anim rise
+delay 10
+bbox 44 12 56 122 24
+offset 72 136
+frame data/chars/engineer/rise_0.png
+frame data/chars/engineer/rise_1.png
+
+anim death
+delay 8
+bbox 0 0 0 0 0
+offset 72 136
+frame data/chars/engineer/pain_0.png
+delay 9
+frame data/chars/engineer/rise_0.png
+delay 14
+sound data/sounds/fall.wav
+frame data/chars/engineer/fall_0.png
+delay 7
+frame data/chars/engineer/death_1.png
+delay 6
+frame data/chars/engineer/fall_0.png
+delay 9
+frame data/chars/engineer/death_1.png

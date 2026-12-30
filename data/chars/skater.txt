@@ -1,0 +1,89 @@
+name SKATER
+type enemy
+health 36
+speed 9
+aggression 3
+aimove chase
+diesound data/sounds/skater_ko.wav
+shadow 2
+
+anim spawn
+delay 8
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/skater/spawn_0.png
+
+anim idle
+loop 1
+delay 8
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/skater/idle_0.png
+frame data/chars/skater/idle_1.png
+
+anim walk
+loop 1
+delay 7
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/skater/walk_0.png
+frame data/chars/skater/walk_1.png
+frame data/chars/skater/walk_2.png
+frame data/chars/skater/walk_3.png
+
+anim attack1
+range 0 72
+delay 7
+bbox 36 10 40 94 18
+offset 56 106
+attack1 0
+frame data/chars/skater/attack1_0.png
+attack1 58 28 48 26 7 0 0 0 8 18
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/skater/attack1_1.png
+attack1 0
+frame data/chars/skater/attack1_2.png
+
+anim pain
+delay 7
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/skater/pain_0.png
+frame data/chars/skater/pain_1.png
+
+anim fall
+delay 6
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/skater/pain_0.png
+delay 7
+frame data/chars/skater/rise_0.png
+delay 14
+sound data/sounds/fall.wav
+frame data/chars/skater/fall_0.png
+
+anim rise
+delay 8
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/skater/rise_0.png
+frame data/chars/skater/rise_1.png
+
+anim death
+delay 7
+bbox 0 0 0 0 0
+offset 56 106
+frame data/chars/skater/pain_0.png
+delay 8
+frame data/chars/skater/rise_0.png
+delay 12
+sound data/sounds/fall.wav
+frame data/chars/skater/fall_0.png
+delay 7
+frame data/chars/skater/death_1.png
+delay 6
+frame data/chars/skater/fall_0.png
+delay 8
+frame data/chars/skater/death_1.png

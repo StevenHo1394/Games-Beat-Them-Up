@@ -1,0 +1,38 @@
+direction right
+stagenumber 3
+settime 99
+spawn1 60 202 0
+music data/music/midnight_rail 0
+background data/bgs/platform_bg.png 0.5
+panel data/bgs/platform_panorama.png none none
+order a
+
+spawn CONDUCTOR 0
+coords 270 205 0
+at 0
+spawn SKATER 0
+coords 308 218 0
+at 0
+wait
+at 0
+
+spawn WELDER 0
+coords 285 212 0
+at 380
+spawn SKATER 0
+coords -40 202 0
+at 380
+wait
+at 380
+
+spawn SPECTRE 0
+coords 282 204 0
+at 780
+spawn CONDUCTOR 0
+coords 312 220 0
+at 780
+spawn SKATER 0
+coords -40 212 0
+at 780
+wait
+at 780

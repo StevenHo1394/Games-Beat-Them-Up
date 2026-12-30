@@ -7,3 +7,8 @@ know BRUISER data/chars/bruiser.txt
 know ENFORCER data/chars/enforcer.txt
 know WARLORD data/chars/warlord.txt
 know VALKYRIE data/chars/valkyrie.txt
+know CONDUCTOR data/chars/conductor.txt
+know SKATER data/chars/skater.txt
+know WELDER data/chars/welder.txt
+know SPECTRE data/chars/spectre.txt
+know ENGINEER data/chars/engineer.txt

@@ -1,0 +1,89 @@
+name WELDER
+type enemy
+health 64
+speed 5
+aggression 2
+aimove chase
+diesound data/sounds/welder_ko.wav
+shadow 2
+
+anim spawn
+delay 8
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/welder/spawn_0.png
+
+anim idle
+loop 1
+delay 10
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/welder/idle_0.png
+frame data/chars/welder/idle_1.png
+
+anim walk
+loop 1
+delay 9
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/welder/walk_0.png
+frame data/chars/welder/walk_1.png
+frame data/chars/welder/walk_2.png
+frame data/chars/welder/walk_3.png
+
+anim attack1
+range 0 78
+delay 9
+bbox 36 10 40 94 18
+offset 56 106
+attack1 0
+frame data/chars/welder/attack1_0.png
+attack1 60 26 52 30 12 1 0 0 12 20
+hitflash FLASH
+hitfx data/sounds/beat1.wav
+sound data/sounds/punch.wav
+frame data/chars/welder/attack1_1.png
+attack1 0
+frame data/chars/welder/attack1_2.png
+
+anim pain
+delay 8
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/welder/pain_0.png
+frame data/chars/welder/pain_1.png
+
+anim fall
+delay 7
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/welder/pain_0.png
+delay 8
+frame data/chars/welder/rise_0.png
+delay 15
+sound data/sounds/fall.wav
+frame data/chars/welder/fall_0.png
+
+anim rise
+delay 10
+bbox 36 10 40 94 18
+offset 56 106
+frame data/chars/welder/rise_0.png
+frame data/chars/welder/rise_1.png
+
+anim death
+delay 8
+bbox 0 0 0 0 0
+offset 56 106
+frame data/chars/welder/pain_0.png
+delay 8
+frame data/chars/welder/rise_0.png
+delay 14
+sound data/sounds/fall.wav
+frame data/chars/welder/fall_0.png
+delay 7
+frame data/chars/welder/death_1.png
+delay 6
+frame data/chars/welder/fall_0.png
+delay 8
+frame data/chars/welder/death_1.png

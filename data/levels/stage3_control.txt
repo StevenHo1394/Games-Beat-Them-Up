@@ -1,0 +1,41 @@
+direction right
+settime 99
+spawn1 60 202 0
+music data/music/midnight_rail 0
+background data/bgs/control_bg.png 0.5
+panel data/bgs/control_panorama.png none none
+order a
+
+spawn CONDUCTOR 0
+coords 275 204 0
+at 0
+spawn WELDER 0
+coords 308 218 0
+at 0
+wait
+at 0
+
+spawn SPECTRE 0
+coords 285 212 0
+at 380
+spawn SKATER 0
+coords -40 202 0
+at 380
+spawn CONDUCTOR 0
+coords 310 220 0
+at 380
+wait
+at 380
+
+spawn ENGINEER 0
+boss 1
+coords 290 208 0
+at 780
+spawn SPECTRE 0
+coords -40 198 0
+at 780
+spawn SKATER 0
+coords 318 220 0
+at 780
+wait
+at 780

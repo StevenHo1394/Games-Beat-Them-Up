@@ -315,7 +315,7 @@ def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
     for index, (_, tokens) in enumerate(file_entries):
         if (
             len(tokens) >= 2
-            and PurePosixPath(tokens[1].replace("\\", "/")).name.casefold() == "night_run.txt"
+            and PurePosixPath(tokens[1].replace("\\", "/")).name.casefold() in {"night_run.txt", "stage2_deck.txt"}
         ):
             expected_next_after.add(index)
 
@@ -385,8 +385,24 @@ def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
                     "stage-number", relative, line_number,
                     "Stage 2 entry must declare 'stagenumber 2' exactly once",
                 ))
+        if PurePosixPath(relative).name.casefold() == "stage3_platform.txt":
+            stage_numbers = [
+                (line_number, tokens)
+                for line_number, raw in enumerate(lines, start=1)
+                if (tokens := raw.split()) and tokens[0].casefold() == "stagenumber"
+            ]
+            if (
+                len(stage_numbers) != 1
+                or len(stage_numbers[0][1]) != 2
+                or stage_numbers[0][1][1] != "3"
+            ):
+                line_number = stage_numbers[0][0] if stage_numbers else 1
+                findings.append(Finding(
+                    "stage-number", relative, line_number,
+                    "Stage 3 entry must declare 'stagenumber 3' exactly once",
+                ))
         expected_boss = (
-            PurePosixPath(relative).name.casefold() == "night_run.txt"
+            PurePosixPath(relative).name.casefold() in {"night_run.txt", "stage2_deck.txt"}
             or PurePosixPath(relative).as_posix().casefold() == final_stage_path
         )
         _check_stage_file(relative, lines, findings, expected_boss)
@@ -394,7 +410,11 @@ def _check_stage_progression(root: Path, findings: list[Finding]) -> None:
 
 def _check_sound_levels(root: Path, findings: list[Finding]) -> None:
     combat_sounds = {"beat1.wav", "block.wav", "fall.wav", "jump.wav", "punch.wav"}
-    ko_sounds = {"bruiser_ko.wav", "enforcer_ko.wav", "runner_ko.wav", "valkyrie_ko.wav", "warlord_ko.wav"}
+    ko_sounds = {
+        "bruiser_ko.wav", "conductor_ko.wav", "enforcer_ko.wav", "engineer_ko.wav",
+        "runner_ko.wav", "skater_ko.wav", "spectre_ko.wav", "valkyrie_ko.wav",
+        "warlord_ko.wav", "welder_ko.wav",
+    }
     limits = {
         "combat": (0.65, 0.08, 0.16),
         "KO": (0.55, 0.10, 0.16),

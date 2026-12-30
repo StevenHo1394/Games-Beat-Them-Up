@@ -12,3 +12,7 @@ file data/levels/stage2_helipad.txt
 file data/levels/stage2_chopper.txt
 file data/levels/stage2_deck.txt
 next
+file data/levels/stage3_platform.txt
+file data/levels/stage3_train.txt
+file data/levels/stage3_control.txt
+next
