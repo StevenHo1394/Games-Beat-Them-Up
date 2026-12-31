@@ -1,10 +1,12 @@
 import os
 import sys
+import tempfile
 import numpy as np
 from PIL import Image
 
-CHARS_DIR = r"C:\Users\longi\Documents\GitHub\AI-Agents\Google CLI\games\Games-Beat-Them-Up\data\chars"
-SCRATCH = r"C:\Users\longi\.gemini\antigravity\brain\fd903151-cc6e-4a97-96dc-fa6b621f9a7b\scratch"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CHARS_DIR = os.path.join(ROOT, "data", "chars")
+SCRATCH = os.path.join(tempfile.gettempdir(), "metrovice94-stage3-scratch")
 os.makedirs(SCRATCH, exist_ok=True)
 
 def chroma_key_and_despill(rgb):

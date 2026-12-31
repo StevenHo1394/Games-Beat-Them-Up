@@ -1,3 +1,4 @@
+import os
 import wave
 import numpy as np
 
@@ -223,7 +224,8 @@ mix[:fade] *= np.linspace(0.0, 1.0, fade)
 mix[-fade:] *= np.linspace(1.0, 0.0, fade)
 
 pcm = np.clip(mix * 32767.0, -32767, 32767).astype(np.int16)
-out_path = r"C:\Users\longi\Documents\GitHub\AI-Agents\Google CLI\games\Games-Beat-Them-Up\data\music\midnight_rail.wav"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+out_path = os.path.join(ROOT, "data", "music", "midnight_rail.wav")
 with wave.open(out_path, "wb") as wf:
     wf.setnchannels(1)
     wf.setsampwidth(2)

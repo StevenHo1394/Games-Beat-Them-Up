@@ -59,9 +59,9 @@ offset 72 136
 jumpframe 1 1.6 2.8 0
 landframe 3
 attack1 0
+sound data/sounds/jump.wav
 frame data/chars/engineer/attack2_0.png
 delay 14
-sound data/sounds/jump.wav
 attack1 76 28 64 40 24 1 0 0 18 24
 hitflash FLASH
 hitfx data/sounds/beat1.wav

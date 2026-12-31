@@ -1,8 +1,10 @@
+import os
 import wave
 import numpy as np
 
 SR = 22050
-SOUNDS_DIR = r"C:\Users\longi\Documents\GitHub\AI-Agents\Google CLI\games\Games-Beat-Them-Up\data\sounds"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOUNDS_DIR = os.path.join(ROOT, "data", "sounds")
 
 def make_ko_moan(filename, f_start, f_end, dur, seed, grit=0.25, f1=520.0, f2=1100.0):
     rng = np.random.default_rng(seed)
